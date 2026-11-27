@@ -1,0 +1,65 @@
+name: TLS compatibility
+
+# Checks that released versions of SpaceEye can still verify the imagery host's certificate.
+#
+# The host is served with Cloudflare's free Universal certificate, and Cloudflare can change the
+# issuing CA or chain without notice. Old Electron releases reject some chains that current
+# browsers accept, so this runs the real Electron binary against the live host every day.
+#
+# A failed scheduled run emails whoever last edited the schedule below.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - scripts/checkTlsCompat.js
+      - .github/workflows/tls-check.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Electron ${{ matrix.electron }}
+    runs-on: macos-15
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # Electron versions of SpaceEye releases that people still have installed. When upgrading
+        # Electron, add the new version here rather than replacing the old one: installed copies
+        # keep the root certificates they shipped with.
+        #
+        # sha256 is for electron-v<version>-darwin-x64.zip, from the release's SHASUMS256.txt.
+        include:
+          - electron: '9.2.1'
+            sha256: 9a790122136d44a6a6f491ef6508c64ab2fc6b17477fe60665fe40ead1fd18d9
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v4
+
+      # The release zip is fetched directly because the installer in old `electron` npm packages
+      # exits without unpacking anything on current Node versions. Electron 9 has no arm64 macOS
+      # build, so the x64 binary runs under Rosetta.
+      - name: Download Electron ${{ matrix.electron }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$RUNNER_TEMP/electron.zip" \
+            "https://github.com/electron/electron/releases/download/v$ELECTRON_VERSION/electron-v$ELECTRON_VERSION-darwin-x64.zip"
+          echo "$ELECTRON_SHA256  $RUNNER_TEMP/electron.zip" | shasum -a 256 --check
+          ditto -x -k "$RUNNER_TEMP/electron.zip" "$RUNNER_TEMP/electron"
+        env:
+          ELECTRON_VERSION: ${{ matrix.electron }}
+          ELECTRON_SHA256: ${{ matrix.sha256 }}
+
+      - name: Verify certificates
+        run: '"$RUNNER_TEMP/electron/Electron.app/Contents/MacOS/Electron" scripts/checkTlsCompat.js "$IMAGERY_URL"'
+        env:
+          ELECTRON_RUN_AS_NODE: 1
+          IMAGERY_URL: https://imagery.spaceeye.app/goes-16/full-disk/thumbnail.jpg
