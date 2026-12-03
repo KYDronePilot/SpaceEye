@@ -11,11 +11,12 @@ import {
 import { createMuiTheme, ThemeProvider as MuiThemeProvider } from '@material-ui/core/styles'
 import { ipcRenderer as ipc } from 'electron-better-ipc'
 import * as React from 'react'
-import { HashRouter, Route } from 'react-router-dom'
+import { HashRouter, Route, RouteComponentProps } from 'react-router-dom'
 import styled, { ThemeProvider } from 'styled-components'
 
 import { GET_FIRST_RUN, SET_FIRST_RUN } from '../../shared/IpcDefinitions'
 import { DarkTheme } from '../themes'
+import CustomViewPage from './custom_view/CustomViewPage'
 import HeaderBar from './HeaderBar'
 import OnboardingHOC from './onboarding'
 import Settings from './Settings'
@@ -83,8 +84,8 @@ export interface ImagePickerPageState {
     isOnboarding: boolean
 }
 
-class ImagePickerPage extends React.Component<{}, ImagePickerPageState> {
-    constructor(props: {}) {
+class ImagePickerPage extends React.Component<RouteComponentProps, ImagePickerPageState> {
+    constructor(props: RouteComponentProps) {
         super(props)
 
         this.state = {
@@ -107,10 +108,14 @@ class ImagePickerPage extends React.Component<{}, ImagePickerPageState> {
     }
 
     public render() {
+        // After a custom view is created, its ID is passed along so it can be scrolled to
+        const newViewId = new URLSearchParams(this.props.location.search).get('newView')
         return (
             <Container>
                 <HeaderBar />
-                <ThumbnailManager />
+                <ThumbnailManager
+                    scrollToViewId={newViewId !== null ? Number(newViewId) : undefined}
+                />
                 {/* <Toolbar /> */}
                 <OnboardingHOC show={this.state.isOnboarding} onComplete={this.finishOnboarding} />
             </Container>
@@ -129,6 +134,7 @@ function Main() {
                     <div>
                         <Route exact path="/" component={ImagePickerPage} />
                         <Route path="/settings" component={Settings} />
+                        <Route path="/custom-view" component={CustomViewPage} />
                     </div>
                 </MuiThemeProvider>
             </ThemeProvider>

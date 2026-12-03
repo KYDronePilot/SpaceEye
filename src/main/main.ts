@@ -13,9 +13,17 @@ import * as url from 'url'
 import { DownloadedThumbnailIpc, DownloadThumbnailIpcRequest, toBoolean } from '../shared'
 import { RootSatelliteConfig } from '../shared/config_types'
 import {
+    CreateCustomViewIpcRequest,
+    CustomView,
+    isFullDiskView,
+    sanitizeCropRegion
+} from '../shared/custom_views'
+import {
+    CREATE_CUSTOM_VIEW_CHANNEL,
     DOWNLOAD_THUMBNAIL_CHANNEL,
     GET_AUTO_UPDATE,
     GET_CURRENT_VIEW_CHANNEL,
+    GET_CUSTOM_VIEWS_CHANNEL,
     GET_FIRST_RUN,
     GET_SATELLITE_CONFIG_CHANNEL,
     GET_START_ON_LOGIN,
@@ -31,6 +39,7 @@ import {
 } from '../shared/IpcDefinitions'
 import { AppConfigStore } from './app_config_store'
 import { BUILD_TYPE } from './consts'
+import { cropThumbnail } from './custom_view'
 import { resolveDnsBeforeRequests } from './dns_handler'
 import { SatelliteConfigStore } from './satellite_config_store'
 import { Initiator } from './update_lock'
@@ -420,6 +429,39 @@ ipc.answerRenderer<void, number | undefined>(GET_CURRENT_VIEW_CHANNEL, () => {
     return AppConfigStore.currentViewId
 })
 
+ipc.answerRenderer<void, CustomView[]>(GET_CUSTOM_VIEWS_CHANNEL, () => {
+    log.info('Custom views request received')
+    return AppConfigStore.customViews
+})
+
+ipc.answerRenderer<CreateCustomViewIpcRequest, CustomView | undefined>(
+    CREATE_CUSTOM_VIEW_CHANNEL,
+    async request => {
+        log.info('Create custom view request received for view:', request.sourceViewId)
+        // Custom views can only be created from full disk views
+        let sourceView
+        try {
+            sourceView = await SatelliteConfigStore.Instance.getViewById(request.sourceViewId)
+        } catch (error) {
+            log.error('Failed to get satellite config to create custom view:', error)
+            return undefined
+        }
+        if (sourceView === undefined || !isFullDiskView(sourceView)) {
+            log.error('Unable to create custom view; not a full disk view:', request.sourceViewId)
+            return undefined
+        }
+        const customView = AppConfigStore.addCustomView(
+            request.sourceViewId,
+            sanitizeCropRegion(request.crop)
+        )
+        // Select the new view and start updating the wallpaper to it (without waiting for it to
+        // finish, so the new view can be shown right away)
+        AppConfigStore.currentViewId = customView.id
+        WallpaperManager.update(Initiator.user)
+        return customView
+    }
+)
+
 ipc.answerRenderer<DownloadThumbnailIpcRequest, DownloadedThumbnailIpc>(
     DOWNLOAD_THUMBNAIL_CHANNEL,
     async request => {
@@ -438,15 +480,24 @@ ipc.answerRenderer<DownloadThumbnailIpcRequest, DownloadedThumbnailIpc>(
         if (webResponse.status === 304) {
             return { isModified: false }
         }
-        const b64Image = Buffer.from(webResponse.data, 'binary').toString('base64')
+        const imageData = Buffer.from(webResponse.data, 'binary')
         const contentType = webResponse.headers['content-type'] ?? 'image/jpeg'
+        // Custom view thumbnails are cropped from the downloaded image
+        const dataUrl =
+            request.crop !== undefined
+                ? cropThumbnail(imageData, sanitizeCropRegion(request.crop))
+                : `data:${contentType};base64,${imageData.toString('base64')}`
+        if (dataUrl === undefined) {
+            log.error('Unable to crop thumbnail:', request.url)
+            return {}
+        }
         let timeTaken: number | undefined
         if (webResponse.headers['x-amz-meta-time-image-taken'] !== undefined) {
             timeTaken = moment.utc(webResponse.headers['x-amz-meta-time-image-taken']).valueOf()
         }
         return {
             isModified: true,
-            dataUrl: `data:${contentType};base64,${b64Image}`,
+            dataUrl,
             isBackup: toBoolean(webResponse.headers['x-amz-meta-is-backup'] ?? ''),
             timeTaken,
             etag: webResponse.headers.etag ?? undefined

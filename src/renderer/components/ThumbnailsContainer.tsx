@@ -46,13 +46,32 @@ const ThumbnailGrid = styled.div`
 
 interface ThumbnailsContainerProps {
     children: ReactNode
+    /**
+     * ID of a view whose thumbnail should be scrolled to when first shown
+     */
+    scrollToViewId?: number
 }
 
 export const ThumbnailsContainer: React.FunctionComponent<ThumbnailsContainerProps> = props => {
+    const { children, scrollToViewId } = props
+    const gridRef = React.useRef<HTMLDivElement>(null)
+
+    // Done in an effect of the scrollable container's parent, so it runs after the scrollable
+    // container has finished setting itself up
+    React.useEffect(() => {
+        if (scrollToViewId === undefined || gridRef.current === null) {
+            return
+        }
+        const thumbnail = gridRef.current.querySelector(`[data-view-id="${scrollToViewId}"]`)
+        if (thumbnail !== null) {
+            thumbnail.scrollIntoView({ block: 'center' })
+        }
+    }, [scrollToViewId])
+
     return (
         <ViewContainer>
             <ScrollableContainer>
-                <ThumbnailGrid>{props.children}</ThumbnailGrid>
+                <ThumbnailGrid ref={gridRef}>{children}</ThumbnailGrid>
             </ScrollableContainer>
         </ViewContainer>
     )

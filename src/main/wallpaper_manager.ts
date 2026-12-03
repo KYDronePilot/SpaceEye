@@ -6,12 +6,15 @@
 import { Display, screen } from 'electron'
 import { ipcMain as ipc } from 'electron-better-ipc'
 import electronLog from 'electron-log'
+import fse from 'fs-extra'
 import { maxBy } from 'lodash'
 import moment from 'moment'
 
-import { ImageSource, SatelliteView } from '../shared/config_types'
+import { ImageSource, SatelliteView, ScalingOption } from '../shared/config_types'
+import { CustomView, getLargestImageSource, isCustomViewId } from '../shared/custom_views'
 import { VIEW_DOWNLOAD_PROGRESS } from '../shared/IpcDefinitions'
 import { AppConfigStore } from './app_config_store'
+import { cropImageToCustomView, getCroppedImage } from './custom_view'
 import { DownloadedImage } from './downloaded_image'
 import {
     LockInvalidatedError,
@@ -148,15 +151,25 @@ export class WallpaperManager {
             log.debug('No view set to update')
             throw new ViewNotSetError()
         }
+        // If a custom view is set, the view to download is the one it's cropped from
+        let customView: CustomView | undefined
+        if (isCustomViewId(viewId)) {
+            customView = AppConfigStore.getCustomViewById(viewId)
+            if (customView === undefined) {
+                log.debug('No custom view for ID:', viewId)
+                throw new ViewConfigAccessError(`No custom view matching ID "${viewId}"`)
+            }
+        }
+        const configViewId = customView?.sourceViewId ?? viewId
         // Fetch the view config
         let viewConfig: SatelliteView | undefined
         try {
-            viewConfig = await SatelliteConfigStore.Instance.getViewById(viewId)
+            viewConfig = await SatelliteConfigStore.Instance.getViewById(configViewId)
         } catch (error) {
             log.debug('Error while fetching view config for update pipeline')
             if (error instanceof RequestError) {
                 throw new ViewConfigAccessError(
-                    `Error while downloading view config for ID "${viewId}"`
+                    `Error while downloading view config for ID "${configViewId}"`
                 )
             }
             throw error
@@ -168,13 +181,17 @@ export class WallpaperManager {
         }
         // If no config for ID, we can't proceed
         if (viewConfig === undefined) {
-            log.debug('No view config for ID:', viewId)
-            throw new ViewConfigAccessError(`No view config matching ID "${viewId}"`)
+            log.debug('No view config for ID:', configViewId)
+            throw new ViewConfigAccessError(`No view config matching ID "${configViewId}"`)
         }
         // Determine which image we need
         log.debug('Determining which image is needed to update')
         const monitors = WallpaperManager.getMonitors()
-        const imageConfig = WallpaperManager.getOptimalImageFromView(viewConfig, monitors)
+        // Custom views always use the highest resolution image, since only part of it is shown
+        const imageConfig =
+            customView !== undefined
+                ? getLargestImageSource(viewConfig)
+                : WallpaperManager.getOptimalImageFromView(viewConfig, monitors)
         // Get the newest downloaded image for the config
         let imageToSet = await DownloadedImage.getNewestDownloadedImage(imageConfig.id)
         // Make sure we still have the lock
@@ -203,7 +220,7 @@ export class WallpaperManager {
                         }
                         ipc.callRenderer<number | undefined>(
                             mb.window,
-                            `${VIEW_DOWNLOAD_PROGRESS}_${viewConfig!.id}`,
+                            `${VIEW_DOWNLOAD_PROGRESS}_${viewId}`,
                             percentage
                         )
                     }
@@ -216,6 +233,18 @@ export class WallpaperManager {
             }
         }
         latestViewDownloadTimes[viewId] = imageToSet.timestamp.valueOf()
+        // If a custom view is set, the wallpaper is a crop of the downloaded image
+        let wallpaperPath = imageToSet.getPath()
+        if (customView !== undefined) {
+            wallpaperPath = (await cropImageToCustomView(imageToSet, customView)).getPath()
+            // Make sure we still have the lock
+            if (!lock.isStillHeld()) {
+                log.debug('Lost update lock while cropping image')
+                throw new LockInvalidatedError()
+            }
+        }
+        // Cropped images always fill the screen, like the other non-full disk views
+        const scaling = customView !== undefined ? ScalingOption.fill : imageConfig.defaultScaling
         // Make sure the monitor config hasn't changed
         const newMonitors = WallpaperManager.getMonitors()
         if (WallpaperManager.haveMonitorsChanged(monitors, newMonitors)) {
@@ -225,13 +254,8 @@ export class WallpaperManager {
         // Set the wallpaper on monitors that don't have it set yet. The index must be the
         // monitor's position among all monitors, since that is how Windows identifies it.
         monitors.forEach((monitor, i) => {
-            if (wallpaperInterface.getWallpaper(monitor, i) !== imageToSet!.getPath()) {
-                wallpaperInterface.setWallpaper(
-                    monitor,
-                    i,
-                    imageToSet!.getPath(),
-                    imageConfig.defaultScaling
-                )
+            if (wallpaperInterface.getWallpaper(monitor, i) !== wallpaperPath) {
+                wallpaperInterface.setWallpaper(monitor, i, wallpaperPath, scaling)
             }
         })
         // If there was an old image and we were forced to update, delete it
@@ -242,6 +266,10 @@ export class WallpaperManager {
                 oldImageToSet.getDownloadPath()
             )
             await oldImageToSet.delete()
+            // Same goes for the image cropped from it
+            if (customView !== undefined) {
+                await fse.remove(getCroppedImage(oldImageToSet, customView).getPath())
+            }
         }
     }
 

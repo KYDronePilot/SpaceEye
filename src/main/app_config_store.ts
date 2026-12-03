@@ -5,12 +5,16 @@
 import electronLog from 'electron-log'
 import Store from 'electron-store'
 
+import { CropRegion, CUSTOM_VIEW_ID_OFFSET, CustomView } from '../shared/custom_views'
+
 const log = electronLog.scope('app-config-store')
 
 const CURRENT_VIEW_ID_KEY = 'CURRENT_VIEW_ID'
 const START_ON_LOGIN_KEY = 'START_ON_LOGIN'
 const FIRST_RUN_KEY = 'FIRST_RUN'
 const AUTO_UPDATE_KEY = 'AUTO_UPDATE'
+const CUSTOM_VIEWS_KEY = 'CUSTOM_VIEWS'
+const NEXT_CUSTOM_VIEW_ID_KEY = 'NEXT_CUSTOM_VIEW_ID'
 
 export class AppConfigStore {
     private static store = new Store()
@@ -57,5 +61,51 @@ export class AppConfigStore {
     public static set autoUpdate(value: boolean) {
         log.debug('Setting auto update to:', value)
         AppConfigStore.store.set(AUTO_UPDATE_KEY, value)
+    }
+
+    /**
+     * Custom views created by the user, in the order they were created.
+     *
+     * @returns All custom views
+     */
+    public static get customViews(): CustomView[] {
+        return (AppConfigStore.store.get(CUSTOM_VIEWS_KEY) as CustomView[] | undefined) ?? []
+    }
+
+    /**
+     * Get a custom view by its ID.
+     *
+     * @param viewId - ID of the custom view
+     * @returns Custom view, if one exists with the ID
+     */
+    public static getCustomViewById(viewId: number): CustomView | undefined {
+        return AppConfigStore.customViews.find(view => view.id === viewId)
+    }
+
+    /**
+     * Create and store a new custom view.
+     *
+     * @param sourceViewId - ID of the full disk view to crop
+     * @param crop - Region of the full disk view to crop to
+     * @returns The new custom view
+     */
+    public static addCustomView(sourceViewId: number, crop: CropRegion): CustomView {
+        const { customViews } = AppConfigStore
+        // IDs are never reused, so images cropped for an old view can't be mistaken for a new one
+        const id = Math.max(
+            CUSTOM_VIEW_ID_OFFSET,
+            (AppConfigStore.store.get(NEXT_CUSTOM_VIEW_ID_KEY) as number | undefined) ?? 0,
+            ...customViews.map(view => view.id + 1)
+        )
+        const customView: CustomView = {
+            id,
+            name: `Custom ${id - CUSTOM_VIEW_ID_OFFSET + 1}`,
+            sourceViewId,
+            crop
+        }
+        log.debug('Adding custom view:', customView)
+        AppConfigStore.store.set(CUSTOM_VIEWS_KEY, [...customViews, customView])
+        AppConfigStore.store.set(NEXT_CUSTOM_VIEW_ID_KEY, id + 1)
+        return customView
     }
 }

@@ -6,14 +6,28 @@ import styled from 'styled-components'
 
 import { RootSatelliteConfig } from '../../../shared/config_types'
 import {
+    CropRegion,
+    CustomView,
+    getImageSourceWithWidth,
+    getLargestImageSource
+} from '../../../shared/custom_views'
+import {
     GET_CURRENT_VIEW_CHANNEL,
+    GET_CUSTOM_VIEWS_CHANNEL,
     GET_SATELLITE_CONFIG_CHANNEL,
     RELOAD_VIEW,
     SET_WALLPAPER_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../../shared/IpcDefinitions'
 import { ThumbnailsContainer } from '../ThumbnailsContainer'
+import AddCustomViewThumbnail from './AddCustomViewThumbnail'
 import Thumbnail from './Thumbnail'
+
+// Width in pixels a custom view's thumbnail should have after cropping (2x its displayed width)
+const CUSTOM_THUMBNAIL_WIDTH = 400
+
+// Don't download images much wider than this just to crop a thumbnail out of them
+const CUSTOM_THUMBNAIL_MAX_SOURCE_WIDTH = 2500
 
 /**
  * Information about a thumbnail to display.
@@ -27,10 +41,19 @@ interface ThumbnailInformation {
     updateInterval: number
     url: string
     dimensions: [number, number]
+    crop?: CropRegion
+}
+
+export interface ThumbnailManagerProps {
+    /**
+     * ID of a view to scroll to once the thumbnails are loaded
+     */
+    scrollToViewId?: number
 }
 
 export interface ThumbnailManagerState {
     satelliteConfig?: RootSatelliteConfig
+    customViews: CustomView[]
     selectedId?: number
     cancelVisibilityChangeSub?: () => void
 }
@@ -45,14 +68,15 @@ const ContentContainer = styled.div`
 `
 
 export default class ThumbnailManager extends React.Component<
-    Record<string, unknown>,
+    ThumbnailManagerProps,
     ThumbnailManagerState
 > {
-    constructor(props: Record<string, unknown>) {
+    constructor(props: ThumbnailManagerProps) {
         super(props)
 
         this.state = {
             satelliteConfig: undefined,
+            customViews: [],
             selectedId: undefined
         }
 
@@ -129,6 +153,34 @@ export default class ThumbnailManager extends React.Component<
                 }
             }
         }
+        // Custom views always come last, in the order they were created
+        for (const customView of this.state.customViews) {
+            for (const satellite of this.state.satelliteConfig.satellites) {
+                const sourceView = satellite.views.find(view => view.id === customView.sourceViewId)
+                // Views whose source is no longer in the config can't be shown
+                if (sourceView !== undefined) {
+                    // Use an image just big enough for the cropped region to look sharp
+                    const imageSource = getImageSourceWithWidth(
+                        sourceView,
+                        Math.min(
+                            CUSTOM_THUMBNAIL_WIDTH / customView.crop.width,
+                            CUSTOM_THUMBNAIL_MAX_SOURCE_WIDTH
+                        )
+                    )
+                    thumbnails.push({
+                        satelliteId: satellite.id,
+                        viewId: customView.id,
+                        imageId: imageSource.id,
+                        name: `${satellite.name} - ${customView.name}`,
+                        description: `Custom view of ${satellite.name}`,
+                        updateInterval: getLargestImageSource(sourceView).updateInterval,
+                        url: imageSource.url,
+                        dimensions: imageSource.dimensions,
+                        crop: customView.crop
+                    })
+                }
+            }
+        }
         return thumbnails
     }
 
@@ -136,12 +188,14 @@ export default class ThumbnailManager extends React.Component<
      * Update the satellite config, thumbnails, and current view.
      */
     async update(): Promise<void> {
-        const [configResponse, currentViewResponse] = await Promise.all([
+        const [configResponse, customViewsResponse, currentViewResponse] = await Promise.all([
             ipc.callMain<void, RootSatelliteConfig>(GET_SATELLITE_CONFIG_CHANNEL),
+            ipc.callMain<void, CustomView[]>(GET_CUSTOM_VIEWS_CHANNEL),
             ipc.callMain<void, number>(GET_CURRENT_VIEW_CHANNEL)
         ])
         this.setState({
             satelliteConfig: configResponse,
+            customViews: customViewsResponse,
             selectedId: currentViewResponse
         })
     }
@@ -171,7 +225,7 @@ export default class ThumbnailManager extends React.Component<
         }
 
         return (
-            <ThumbnailsContainer>
+            <ThumbnailsContainer scrollToViewId={this.props.scrollToViewId}>
                 {this.getThumbnailInformation().map(image => (
                     <Thumbnail
                         id={image.viewId}
@@ -179,12 +233,14 @@ export default class ThumbnailManager extends React.Component<
                         name={image.name}
                         description={image.description}
                         updateInterval={image.updateInterval}
+                        crop={image.crop}
                         isSelected={(id: number) => id === this.state.selectedId}
                         onClick={(id: number) => this.onSelectImage(id)}
                         onReloadView={() => this.onReloadView()}
                         key={image.viewId}
                     />
                 ))}
+                <AddCustomViewThumbnail />
             </ThumbnailsContainer>
         )
     }
