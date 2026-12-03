@@ -1,5 +1,5 @@
 import { StartupTaskState, WindowsStoreAutoLaunch } from '@kydronepilot/electron-winstore-auto-launch'
-import Axios from 'axios'
+import Axios, { AxiosError } from 'axios'
 import { spawn } from 'child_process'
 import { app, powerMonitor, Rectangle, screen, systemPreferences } from 'electron'
 import { ipcMain as ipc } from 'electron-better-ipc'
@@ -40,11 +40,14 @@ import { formatAxiosError } from './utils'
 import { latestViewDownloadTimes, WallpaperManager } from './wallpaper_manager'
 
 const HEARTBEAT_INTERVAL = 60000
-let heartbeatHandle: number
+let heartbeatHandle: NodeJS.Timeout
 
 // let win: BrowserWindow | null
 
 const log = electronLog.scope('main')
+
+// Lets renderer processes send their logs to the main process
+electronLog.initialize()
 
 Axios.defaults.adapter = require('axios/lib/adapters/http')
 
@@ -161,7 +164,9 @@ global.mb = menubar({
         darkTheme: true,
         frame: false,
         webPreferences: {
-            nodeIntegration: true
+            nodeIntegration: true,
+            // The renderer uses Node and Electron APIs directly
+            contextIsolation: false
         },
         backgroundColor: '#222222',
         resizable: false,
@@ -428,7 +433,7 @@ ipc.answerRenderer<DownloadThumbnailIpcRequest, DownloadedThumbnailIpc>(
                 validateStatus: status => (status >= 200 && status < 300) || status === 304
             })
         } catch (error) {
-            log.error('Error while downloading thumbnail:', formatAxiosError(error))
+            log.error('Error while downloading thumbnail:', formatAxiosError(error as AxiosError))
             return {}
         }
         if (webResponse.status === 304) {

@@ -7,11 +7,7 @@ declare global {
     const APP_HOMEPAGE: string
     const APP_LICENSE: string
     const APP_BUGS_URL: string
-    const mb: Menubar
-
-    namespace NodeJS {
-        interface Global {
-            mb: Menubar
-        }
-    }
+    // Declared with `var` so it is also typed as a property of `global`
+    // eslint-disable-next-line no-var, vars-on-top
+    var mb: Menubar
 }

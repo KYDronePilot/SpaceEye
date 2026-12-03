@@ -1,13 +1,15 @@
-const path = require('path')
 const webpack = require('webpack')
-const merge = require('webpack-merge')
+const { merge } = require('webpack-merge')
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
 const CopyPlugin = require('copy-webpack-plugin')
 
 const baseConfig = require('./webpack.base.config')
 
-module.exports = merge.smart(baseConfig, {
-    target: 'electron-main',
+// Build for the installed Electron version (major.minor)
+const ELECTRON_VERSION = require('electron/package.json').version.replace(/^(\d+\.\d+).*$/, '$1')
+
+module.exports = merge(baseConfig, {
+    target: `electron${ELECTRON_VERSION}-main`,
     entry: {
         main: './src/main/main.ts'
     },
@@ -21,10 +23,10 @@ module.exports = merge.smart(baseConfig, {
                     cacheDirectory: true,
                     babelrc: false,
                     presets: [
-                        ['@babel/preset-env', { targets: 'maintained node versions' }],
+                        ['@babel/preset-env', { targets: { electron: ELECTRON_VERSION } }],
                         '@babel/preset-typescript'
                     ],
-                    plugins: [['@babel/plugin-proposal-class-properties', { loose: true }]]
+                    plugins: [['@babel/plugin-transform-class-properties', { loose: true }]]
                 }
             },
             {
@@ -34,12 +36,7 @@ module.exports = merge.smart(baseConfig, {
         ]
     },
     plugins: [
-        new ForkTsCheckerWebpackPlugin({
-            reportFiles: ['src/main/**/*']
-        }),
-        new webpack.DefinePlugin({
-            'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development')
-        }),
+        new ForkTsCheckerWebpackPlugin(),
         new CopyPlugin({
             patterns: [
                 {

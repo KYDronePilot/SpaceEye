@@ -75,10 +75,11 @@ If you encounter a bug or have a feature request, please create an issue on the
 
 ### Requirements
 
-- NodeJS
-- Yarn
-- [`windows-build-tools`](https://www.npmjs.com/package/windows-build-tools) (if
-  on Windows)
+- Node.js 26
+- Yarn 1.x
+- [Visual Studio Build
+  Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the
+  "Desktop development with C++" workload (if on Windows)
 
 [VS Code](https://code.visualstudio.com) is recommended for development, but not
 required. The repo includes configs and recommended extensions.

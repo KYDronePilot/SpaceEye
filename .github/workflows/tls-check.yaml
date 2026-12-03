@@ -39,6 +39,8 @@ jobs:
         include:
           - electron: '9.2.1'
             sha256: 9a790122136d44a6a6f491ef6508c64ab2fc6b17477fe60665fe40ead1fd18d9
+          - electron: '45.6.1'
+            sha256: 038b5d278513e9044f99d6848cb6fbe1fdf86665fc6ac620e4f08e8956130352
 
     steps:
       - name: Check out Git repository
@@ -46,7 +48,7 @@ jobs:
 
       # The release zip is fetched directly because the installer in old `electron` npm packages
       # exits without unpacking anything on current Node versions. Electron 9 has no arm64 macOS
-      # build, so the x64 binary runs under Rosetta.
+      # build, and the app is only released for x64, so the x64 binary runs under Rosetta.
       - name: Download Electron ${{ matrix.electron }}
         run: |
           curl --fail --silent --show-error --location --retry 3 \

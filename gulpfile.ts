@@ -46,7 +46,7 @@ const prodSpawnOptions: SpawnOptions = {
  */
 function runWebpack(config: string, production = false): ChildProcess {
     const options = production ? prodSpawnOptions : defaultSpawnOptions
-    return spawn('webpack', ['--config', config], options)
+    return spawn(`webpack --config ${config}`, options)
 }
 
 /**
@@ -104,18 +104,14 @@ function buildMainDev(): ChildProcess {
  * Start running electron in dev mode.
  */
 function startElectronDev(): ChildProcess {
-    return spawn('electron', [`"${MAIN_DIST}"`], defaultSpawnOptions)
+    return spawn(`electron "${MAIN_DIST}"`, defaultSpawnOptions)
 }
 
 /**
  * Start the renderer process webpack dev server.
  */
 function startRendererDevServer(): ChildProcess {
-    return spawn(
-        'webpack-dev-server',
-        ['--config', 'webpack.renderer.dev.config.js'],
-        defaultSpawnOptions
-    )
+    return spawn('webpack serve --config webpack.renderer.dev.config.js', defaultSpawnOptions)
 }
 
 /**
@@ -128,11 +124,17 @@ function startDev(done: (error?: any) => void) {
     const rendererDevServer = startRendererDevServer()
     const mainBuilder = buildMainDev()
 
+    const stopRendererDevServer = () => {
+        if (rendererDevServer.pid !== undefined) {
+            fkill(rendererDevServer.pid, { force: process.platform === 'win32' })
+        }
+    }
+
     // Wait until main finishes building
     mainBuilder.on('close', code => {
         // Stop the dev server and exit if main build didn't exit cleanly
         if (code !== 0) {
-            fkill(rendererDevServer.pid, { force: process.platform === 'win32' })
+            stopRendererDevServer()
             done()
             return
         }
@@ -140,7 +142,7 @@ function startDev(done: (error?: any) => void) {
         const electronDev = startElectronDev()
         // When stopped, stop the renderer dev server
         electronDev.on('close', () => {
-            fkill(rendererDevServer.pid, { force: process.platform === 'win32' })
+            stopRendererDevServer()
             done()
         })
     })
