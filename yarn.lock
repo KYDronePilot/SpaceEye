@@ -1750,13 +1750,6 @@
     "@jsonjoy.com/buffers" "^1.0.0"
     "@jsonjoy.com/codegen" "^1.0.0"
 
-"@kydronepilot/electron-winstore-auto-launch@^3.0.0":
-  version "3.0.0"
-  resolved "https://registry.npmjs.org/@kydronepilot/electron-winstore-auto-launch/-/electron-winstore-auto-launch-3.0.0.tgz#8953a563ddfd7157bce3301c779d7bdf3af161da"
-  integrity sha512-4hFvWRqqf22miWffz/QFbgnMC9RKRzHSONca5T8mXQnZOWQaG7+bHMduME83LZK/xFMY0dO7Mw5+hqdJ7D0FqA==
-  dependencies:
-    "@nodert-win10-rs3/windows.applicationmodel" "^0.4.4"
-
 "@leichtgewicht/ip-codec@^2.0.1":
   version "2.0.5"
   resolved "https://registry.yarnpkg.com/@leichtgewicht/ip-codec/-/ip-codec-2.0.5.tgz#4fc56c15c580b9adb7dc3c333a134e540b44bfb1"
@@ -1854,13 +1847,6 @@
   version "1.8.0"
   resolved "https://registry.yarnpkg.com/@noble/hashes/-/hashes-1.8.0.tgz#cee43d801fcef9644b11b8194857695acd5f815a"
   integrity sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==
-
-"@nodert-win10-rs3/windows.applicationmodel@^0.4.4":
-  version "0.4.4"
-  resolved "https://registry.npmjs.org/@nodert-win10-rs3/windows.applicationmodel/-/windows.applicationmodel-0.4.4.tgz#f6d27e750fe9792b5658acd23b5a744504a4c87a"
-  integrity sha512-Nqj5UPagMI20h2KN4AyZMgS3+ByeKuw7SjlfrXs7UzAEqMYToP7Z21EiZJS4SejEiSyGvQpuLvV49ih7d8csog==
-  dependencies:
-    nan latest
 
 "@parcel/watcher-android-arm64@2.6.0":
   version "2.6.0"
@@ -7765,11 +7751,6 @@ mute-stream@0.0.8:
   resolved "https://registry.yarnpkg.com/mute-stream/-/mute-stream-0.0.8.tgz#1630c42b2251ff81e2a283de96a5497ea92e5e0d"
   integrity sha512-nnbWWOkoWyUsTjKrhgD0dcz22mdkSnpYqbEjIm2nhwhuxlSkpywJmBo8h0ZqJdkp73mb90SssHkN4rsRaBAfAA==
 
-nan@latest:
-  version "2.14.2"
-  resolved "https://registry.npmjs.org/nan/-/nan-2.14.2.tgz#f5376400695168f4cc694ac9393d0c9585eeea19"
-  integrity sha512-M2ufzIiINKCuDfBSAUr1vWQ+vuVcA9kqx8JJUsbQi6yf1uGRyb7HfpdfUr5qLXf3B/t8dPvcjhKMmlfnP47EzQ==
-
 nanoid@^3.3.20:
   version "3.3.20"
   resolved "https://registry.yarnpkg.com/nanoid/-/nanoid-3.3.20.tgz#dfd4444d85aa10111ef66ba85ed72e08ba0855d8"
@@ -9519,10 +9500,10 @@ space-eye-satellite-config@^1.1.2:
   resolved "https://registry.yarnpkg.com/space-eye-satellite-config/-/space-eye-satellite-config-1.2.0.tgz#9c14babd4093df8ebb8a6913a3d0f260f340c954"
   integrity sha512-TnrusyhFRDIkLGxgeYC8/svGdBsW2Fj6f17NrcbGZ8CtAwICLJRhy8YC1eJWzuzT87dAG4LrAyxHK3zDlvtt9w==
 
-space-eye-windows-node-api@^1.0.3:
-  version "1.0.3"
-  resolved "https://registry.yarnpkg.com/space-eye-windows-node-api/-/space-eye-windows-node-api-1.0.3.tgz#bb8c64a46d411273a72c81f2499f120129fb4eee"
-  integrity sha512-0zyEK7TrLx9yFFRMgLijlxTejyLYW1hiIKiRXrDYurlbhgL9yevutw2rWuhbk1h6n01uCO1giDbHuNvbuEa/yQ==
+space-eye-windows-node-api@^1.1.0:
+  version "1.1.0"
+  resolved "https://registry.yarnpkg.com/space-eye-windows-node-api/-/space-eye-windows-node-api-1.1.0.tgz#05691960d1826024b20d8ce806acef72d11ccedd"
+  integrity sha512-1zTM7bL0kVNAJsERupDbM2eN7ZlI5qHIMPY6PEJktx+ZRARr0uwRCLA5aRIbD63OAf/wRST/audb2sNEeevC+g==
   dependencies:
     node-addon-api "^3.0.0"
 

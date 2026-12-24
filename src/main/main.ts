@@ -1,4 +1,3 @@
-import { StartupTaskState, WindowsStoreAutoLaunch } from '@kydronepilot/electron-winstore-auto-launch'
 import Axios, { AxiosError } from 'axios'
 import { spawn } from 'child_process'
 import { app, powerMonitor, Rectangle, screen, systemPreferences } from 'electron'
@@ -9,6 +8,8 @@ import { menubar } from 'menubar'
 import moment from 'moment'
 import net from 'net'
 import * as path from 'path'
+// Only used for its types; the module itself is loaded at runtime in `configureStartOnLogin`
+import * as WindowsNodeApi from 'space-eye-windows-node-api'
 import * as url from 'url'
 
 import { DownloadedThumbnailIpc, DownloadThumbnailIpcRequest, toBoolean } from '../shared'
@@ -336,22 +337,33 @@ mb.on('ready', () => {
 async function configureStartOnLogin(shouldStart: boolean) {
     // Handle differently if windows store build
     if (process.windowsStore === true) {
-        let task
+        const taskId = 'SpaceEyeStartup'
+        let StartupTask: typeof WindowsNodeApi.StartupTask
+        let state
         try {
-            task = await WindowsStoreAutoLaunch.getStartupTask('SpaceEyeStartup')
+            // Loaded here rather than bundled by webpack because it is a native addon
+            StartupTask = (__non_webpack_require__(
+                'space-eye-windows-node-api'
+            ) as typeof WindowsNodeApi).StartupTask
+            state = await StartupTask.GetState(taskId)
         } catch (error) {
             log.error('Failed to get start on login MS task:', error)
             return
         }
-        if (task !== undefined && task.state !== StartupTaskState.disabledByUser) {
-            if (task.state === StartupTaskState.disabled && shouldStart) {
-                task.requestEnableAsync((error, _) => {
-                    if (error) {
-                        log.error('Failed to enable start on login for MS build')
-                    }
-                })
-            } else if (task.state === StartupTaskState.enabled && !shouldStart) {
-                task.disable()
+        const { StartupTaskState } = StartupTask
+        if (state !== StartupTaskState.disabledByUser) {
+            if (state === StartupTaskState.disabled && shouldStart) {
+                try {
+                    await StartupTask.RequestEnable(taskId)
+                } catch (error) {
+                    log.error('Failed to enable start on login for MS build:', error)
+                }
+            } else if (state === StartupTaskState.enabled && !shouldStart) {
+                try {
+                    await StartupTask.Disable(taskId)
+                } catch (error) {
+                    log.error('Failed to disable start on login for MS build:', error)
+                }
             }
         } else {
             log.warn('User has disabled start on login from task manager; unable to change')

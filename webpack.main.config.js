@@ -1,4 +1,3 @@
-const webpack = require('webpack')
 const { merge } = require('webpack-merge')
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
 const CopyPlugin = require('copy-webpack-plugin')
@@ -44,10 +43,6 @@ module.exports = merge(baseConfig, {
                     to: 'icons'
                 }
             ]
-        }),
-        // Suppresses warning about NodeRT dependency being used as an expression
-        new webpack.ContextReplacementPlugin(
-            /@nodert-win10-rs3/
-        )
+        })
     ]
 })
