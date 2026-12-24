@@ -55,12 +55,15 @@ export class WallpaperManager {
     }
 
     /**
-     * Get all non-internal monitors.
+     * Get all monitors.
      *
-     * @returns All non-internal monitors
+     * Built-in displays must be included. Older Electron versions never reported a display as
+     * `internal` on Windows, but current ones do for laptop panels.
+     *
+     * @returns All monitors
      */
     private static getMonitors(): Display[] {
-        const allMonitors = screen.getAllDisplays().filter(monitor => !monitor.internal)
+        const allMonitors = screen.getAllDisplays()
         log.debug(
             'All monitors:',
             allMonitors.map(monitor => monitor.id)
@@ -219,19 +222,18 @@ export class WallpaperManager {
             log.debug('Monitors changed during update process')
             throw new MonitorConfigChangedError()
         }
-        // Get monitors that don't already have the image set
-        const monitorsToSet = monitors.filter(
-            (monitor, i) => wallpaperInterface.getWallpaper(monitor, i) !== imageToSet!.getPath()
-        )
-        // Set the wallpaper on monitors that don't have it set yet
-        monitorsToSet.forEach((monitor, i) =>
-            wallpaperInterface.setWallpaper(
-                monitor,
-                i,
-                imageToSet!.getPath(),
-                imageConfig.defaultScaling
-            )
-        )
+        // Set the wallpaper on monitors that don't have it set yet. The index must be the
+        // monitor's position among all monitors, since that is how Windows identifies it.
+        monitors.forEach((monitor, i) => {
+            if (wallpaperInterface.getWallpaper(monitor, i) !== imageToSet!.getPath()) {
+                wallpaperInterface.setWallpaper(
+                    monitor,
+                    i,
+                    imageToSet!.getPath(),
+                    imageConfig.defaultScaling
+                )
+            }
+        })
         // If there was an old image and we were forced to update, delete it
         // Prevents images from piling up when many force updates are called
         if (force === true && oldImageToSet !== undefined) {
