@@ -7,6 +7,8 @@ on:
       - windows-store-distribution
   create:
     tags: [v*]
+  # Lets the build be started by hand for any branch
+  workflow_dispatch:
 
 jobs:
   build:
@@ -59,6 +61,12 @@ jobs:
         env:
           APPLE_API_KEY_ID: ${{ secrets.api_key_id }}
           APPLE_API_ISSUER: ${{ secrets.api_key_issuer_id }}
+
+      - name: Check the macOS builds
+        if: startsWith(matrix.os, 'macos')
+        # Starts both apps. The runner is an Apple Silicon Mac, which runs the Intel build through
+        # Rosetta.
+        run: node scripts/checkMacBuilds.js
 
       - uses: actions/upload-artifact@v4
         with:

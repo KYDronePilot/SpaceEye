@@ -13,7 +13,12 @@ mac:
   category: public.app-category.utilities
   hardenedRuntime: true
   type: distribution
-  target: [dmg, zip]
+  # Separate builds for Intel (x64) and Apple Silicon (arm64) Macs
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+    - target: zip
+      arch: [x64, arm64]
   electronLanguages: [en]
   extendInfo:
     LSUIElement: true
