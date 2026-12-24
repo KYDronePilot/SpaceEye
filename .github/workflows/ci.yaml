@@ -14,12 +14,7 @@ jobs:
 
     strategy:
       matrix:
-        os: [macos-15]
-        # windows-latest is disabled: @nodert-win10-rs3/windows.applicationmodel (a dependency of
-        # @kydronepilot/electron-winstore-auto-launch) is a NAN and C++/CX addon that is compiled
-        # against Electron's headers on install. The NAN version it resolves to (2.14) uses V8 APIs
-        # that current Electron no longer has, so the install fails on Windows.
-        # Re-enable once that dependency is replaced or builds again.
+        os: [macos-15, windows-latest]
 
     steps:
       - name: Check out Git repository
@@ -49,7 +44,8 @@ jobs:
           echo "APPLE_API_KEY=$HOME/private_keys/AuthKey_${{ secrets.api_key_id }}.p8" >> "$GITHUB_ENV"
 
       - name: Build
-        run: npx gulp build-ci
+        # Run through Yarn: on Windows, npx cannot run the shims Yarn writes to node_modules/.bin
+        run: yarn gulp build-ci
 
       - name: Electron Builder
         uses: samuelmeuli/action-electron-builder@v1
