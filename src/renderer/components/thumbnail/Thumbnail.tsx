@@ -9,12 +9,14 @@ import * as React from 'react'
 import styled from 'styled-components'
 
 import { DownloadedThumbnailIpc, DownloadThumbnailIpcRequest } from '../../../shared'
+import { CropRegion } from '../../../shared/custom_views'
 import {
     DOWNLOAD_THUMBNAIL_CHANNEL,
     GET_VIEW_DOWNLOAD_TIME,
     VIEW_DOWNLOAD_PROGRESS,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../../shared/IpcDefinitions'
+import EditButton from './EditButton'
 import ReloadButton from './ReloadButton'
 import StatusIconAndDialog from './StatusIcon'
 
@@ -25,10 +27,17 @@ interface IsSelectedStyleProps {
     readonly isSelected: boolean
 }
 
+interface ImageStyleProps {
+    readonly fillContainer?: boolean
+}
+
 /**
  * Styling for the image itself.
+ *
+ * Normally sized to fit inside its container. If `fillContainer` is set, it
+ * covers the whole container instead, clipping whatever doesn't fit.
  */
-const Image = styled.img`
+const Image = styled.img<ImageStyleProps>`
     max-width: 100%;
     max-height: 100%;
     pointer-events: none;
@@ -37,12 +46,13 @@ const Image = styled.img`
     right: 0;
     margin-left: auto;
     margin-right: auto;
+    ${props => (props.fillContainer ? 'width: 100%; height: 100%; object-fit: cover;' : '')}
 `
 
 /**
  * Clickable container which the image is in.
  */
-const ImageContainer = styled.div<IsSelectedStyleProps>`
+export const ImageContainer = styled.div<IsSelectedStyleProps>`
     --width: 200px;
     --height: calc((var(--width) * 3) / 5);
     width: var(--width);
@@ -58,18 +68,20 @@ const ImageContainer = styled.div<IsSelectedStyleProps>`
 /**
  * Background of the image container which acts as a border.
  */
-const ImageContainerBackground = styled.div<IsSelectedStyleProps>`
+export const ImageContainerBackground = styled.div<IsSelectedStyleProps>`
     background: ${props => (props.isSelected ? props.theme.colors.borderHighlight : 'transparent')};
     border-radius: var(--image-border-radius);
     padding: 4px;
     box-shadow: ${props => (props.isSelected ? '0 3px 20px rgba(0, 0, 0, 0.5)' : 'none')};
     transition: box-shadow var(--transition-time), background-color var(--transition-time);
     cursor: ${props => (props.isSelected ? 'default' : 'pointer')};
-    // Hide reload icon when not hovering
-    #reload-icon {
+    // Hide the reload and edit icons when not hovering
+    #reload-icon,
+    #edit-icon {
         display: none;
     }
-    &:hover #reload-icon {
+    &:hover #reload-icon,
+    &:hover #edit-icon {
         display: block;
     }
 `
@@ -77,7 +89,7 @@ const ImageContainerBackground = styled.div<IsSelectedStyleProps>`
 /**
  * Name describing the thumbnail.
  */
-const ThumbnailName = styled.p<IsSelectedStyleProps>`
+export const ThumbnailName = styled.p<IsSelectedStyleProps>`
     font-family: Roboto, sans-serif;
     font-size: 16px;
     font-weight: normal;
@@ -90,7 +102,7 @@ const ThumbnailName = styled.p<IsSelectedStyleProps>`
 /**
  * Container for the image and name.
  */
-const ThumbnailContainer = styled.div<IsSelectedStyleProps>`
+export const ThumbnailContainer = styled.div<IsSelectedStyleProps>`
     --transition-time: 200ms;
     --image-border-radius: 10px;
     padding: 10px;
@@ -129,11 +141,12 @@ interface ImageSwitcherProps {
     src: string
     loadingState: ThumbnailLoadingState
     downloadingPercentage?: number
+    fillContainer?: boolean
 }
 
 // eslint-disable-next-line consistent-return
 const ImageSwitcher: React.FC<ImageSwitcherProps> = props => {
-    const { src, loadingState, downloadingPercentage } = props
+    const { src, loadingState, downloadingPercentage, fillContainer } = props
     // eslint-disable-next-line default-case
     switch (loadingState) {
         case ThumbnailLoadingState.loading:
@@ -141,7 +154,7 @@ const ImageSwitcher: React.FC<ImageSwitcherProps> = props => {
         case ThumbnailLoadingState.loaded:
             return (
                 <>
-                    <Image src={src} />
+                    <Image src={src} fillContainer={fillContainer} />
                     {downloadingPercentage !== undefined && (
                         <BottomProgress
                             variant={downloadingPercentage === -1 ? 'indeterminate' : 'determinate'}
@@ -180,9 +193,18 @@ interface ThumbnailProps {
     name: string
     description?: string
     updateInterval: number
+    /**
+     * Region of the image at `src` to show (for custom views)
+     */
+    crop?: CropRegion
     isSelected: (id: number) => boolean
     onClick: (id: number) => void
     onReloadView: () => void
+    /**
+     * Called when the user asks to change or delete the view (given for custom
+     * views only)
+     */
+    onEdit?: () => void
 }
 
 interface ThumbnailState {
@@ -291,7 +313,7 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
         // Fetch a new image
         const response = await ipc.callMain<DownloadThumbnailIpcRequest, DownloadedThumbnailIpc>(
             DOWNLOAD_THUMBNAIL_CHANNEL,
-            { url: this.props.src, etag: cachedImage?.etag }
+            { url: this.props.src, etag: cachedImage?.etag, crop: this.props.crop }
         )
         const newExpiration = moment(moment.utc().add(5, 'minutes'))
         // If not modified, update expiration and exit
@@ -332,11 +354,11 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
     }
 
     public render(): React.ReactNode {
-        const { id, name, description, isSelected, onClick, onReloadView } = this.props
+        const { id, name, description, isSelected, onClick, onReloadView, onEdit } = this.props
         const isSelectedValue = isSelected(id)
 
         return (
-            <ThumbnailContainer isSelected={isSelectedValue}>
+            <ThumbnailContainer isSelected={isSelectedValue} data-view-id={id}>
                 <ImageContainerBackground isSelected={isSelectedValue}>
                     <ImageContainer isSelected={isSelectedValue} onClick={() => onClick(id)}>
                         <StatusIconAndDialog
@@ -359,12 +381,14 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                                 }
                             }}
                         />
+                        {onEdit !== undefined && <EditButton onClick={onEdit} />}
                         <ImageSwitcher
                             src={this.state.b64Image ?? ''}
                             loadingState={this.state.loadingState}
                             downloadingPercentage={
                                 isSelectedValue ? this.state.downloadPercentage : undefined
                             }
+                            fillContainer={this.props.crop !== undefined}
                         />
                     </ImageContainer>
                 </ImageContainerBackground>

@@ -1,3 +1,5 @@
+import { CropRegion } from './custom_views'
+
 export enum MultiMonitorMode {
     independent = 'independent',
     unified = 'unified'
@@ -6,6 +8,10 @@ export enum MultiMonitorMode {
 export interface DownloadThumbnailIpcRequest {
     url: string
     etag?: string
+    /**
+     * Region to crop the downloaded image to (for custom view thumbnails)
+     */
+    crop?: CropRegion
 }
 
 export interface DownloadedThumbnailIpc {

@@ -32,6 +32,10 @@ const MenubarImg = styled.img`
 
 interface OnboardingPageProps {
     index: number
+    /**
+     * Whether a view has already been set for the user
+     */
+    hasViewSet: boolean
     next: () => void
     previous: () => void
     addPage: (page: OnboardingPage, index: number) => void
@@ -40,15 +44,34 @@ interface OnboardingPageProps {
 
 type OnboardingPage = FC<OnboardingPageProps>
 
+interface HowItWorksProps {
+    hasViewSet: boolean
+}
+
+/**
+ * Explanation of what SpaceEye does, which depends on whether a view could be
+ * chosen for the user.
+ *
+ * @param props - Props
+ * @returns Explanation of what SpaceEye does
+ */
+const HowItWorks: FC<HowItWorksProps> = props => (
+    <DialogContentText>
+        {props.hasViewSet
+            ? 'SpaceEye is setting your desktop background to a live view of the Earth, chosen ' +
+              'based on your time zone. It keeps the view up to date in the background, and you ' +
+              'can pick a different one at any time.'
+            : 'Once you select a view, SpaceEye runs in the background, continually updating ' +
+              'to the latest imagery.'}
+    </DialogContentText>
+)
+
 const IntroductionMac: OnboardingPage = props => {
     return (
         <>
             <DialogTitle>Welcome to SpaceEye!</DialogTitle>
             <DialogContent>
-                <DialogContentText>
-                    Once you select a view, SpaceEye runs in the background, continually updating to
-                    the latest imagery.
-                </DialogContentText>
+                <HowItWorks hasViewSet={props.hasViewSet} />
                 <DialogContentText>
                     To access this window, click the globe icon in your menu bar, as shown below:
                 </DialogContentText>
@@ -70,10 +93,7 @@ const IntroductionWindows: OnboardingPage = props => {
         <>
             <DialogTitle>Welcome to SpaceEye!</DialogTitle>
             <DialogContent>
-                <DialogContentText>
-                    Once you select a view, SpaceEye runs in the background, continually updating to
-                    the latest imagery.
-                </DialogContentText>
+                <HowItWorks hasViewSet={props.hasViewSet} />
                 <DialogContentText>
                     To access this window, click the globe icon in the notification area of your
                     taskbar, as shown below:
@@ -280,6 +300,10 @@ const WINDOWS_BASE_PAGES: OnboardingPage[] = [
 
 export interface OnboardingHOCProps {
     show: boolean
+    /**
+     * Whether a view has already been set for the user
+     */
+    hasViewSet: boolean
     onComplete: () => void
 }
 
@@ -361,6 +385,7 @@ export default class OnboardingHOC extends React.Component<OnboardingHOCProps, O
                     .map(Page => (
                         <Page
                             index={this.state.currentIndex}
+                            hasViewSet={this.props.hasViewSet}
                             next={this.increment}
                             previous={this.decrement}
                             key={this.state.currentIndex}

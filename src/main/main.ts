@@ -13,10 +13,28 @@ import * as url from 'url'
 import { DownloadedThumbnailIpc, DownloadThumbnailIpcRequest, toBoolean } from '../shared'
 import { RootSatelliteConfig } from '../shared/config_types'
 import {
+    CreateCustomViewIpcRequest,
+    CustomView,
+    isFullDiskView,
+    sanitizeCropRegion,
+    UpdateCustomViewIpcRequest
+} from '../shared/custom_views'
+import {
+    DisplayTargetSettings,
+    sanitizeTargetMode,
+    SetDisplayEnabledIpcRequest,
+    WallpaperTargetMode
+} from '../shared/display_targets'
+import {
+    CREATE_CUSTOM_VIEW_CHANNEL,
+    DELETE_CUSTOM_VIEW_CHANNEL,
     DOWNLOAD_THUMBNAIL_CHANNEL,
     GET_AUTO_UPDATE,
     GET_CURRENT_VIEW_CHANNEL,
+    GET_CUSTOM_VIEWS_CHANNEL,
+    GET_DISPLAY_TARGETS,
     GET_FIRST_RUN,
+    GET_FULL_DISK_SCALE,
     GET_SATELLITE_CONFIG_CHANNEL,
     GET_START_ON_LOGIN,
     GET_VIEW_DOWNLOAD_TIME,
@@ -24,14 +42,32 @@ import {
     QUIT_APPLICATION_CHANNEL,
     RELOAD_VIEW,
     SET_AUTO_UPDATE,
+    SET_DISPLAY_ENABLED,
     SET_FIRST_RUN,
+    SET_FULL_DISK_SCALE,
     SET_START_ON_LOGIN,
     SET_WALLPAPER_CHANNEL,
+    SET_WALLPAPER_TARGET_MODE,
+    SHOW_ON_CURRENT_DESKTOPS,
+    UPDATE_CUSTOM_VIEW_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../shared/IpcDefinitions'
 import { AppConfigStore } from './app_config_store'
 import { BUILD_TYPE } from './consts'
+import { cropThumbnail } from './custom_view'
+import {
+    getDisplayTargetSettings,
+    setDisplayEnabled,
+    setWallpaperTargetMode
+} from './display_targets'
 import { resolveDnsBeforeRequests } from './dns_handler'
+import {
+    ensureDefaultView,
+    finishFirstRun,
+    IS_FIRST_RUN,
+    keepWindowOpenDuringFirstRun,
+    showFirstRunWindow
+} from './first_run'
 import { SatelliteConfigStore } from './satellite_config_store'
 import { Initiator } from './update_lock'
 import { setWindowVisibility, startUpdateChecking } from './updater'
@@ -39,6 +75,9 @@ import { formatAxiosError } from './utils'
 import { latestViewDownloadTimes, WallpaperManager } from './wallpaper_manager'
 
 const HEARTBEAT_INTERVAL = 60000
+
+// How long to wait after the full disk size setting changes before redrawing the wallpaper
+const FULL_DISK_SCALE_UPDATE_DELAY = 300
 let heartbeatHandle: NodeJS.Timeout
 
 // let win: BrowserWindow | null
@@ -68,6 +107,8 @@ async function heartbeat() {
         log.debug('Not updating from heartbeat because screen locked')
         return
     }
+    // A new user may not have a view yet, if one couldn't be chosen for them at startup
+    await ensureDefaultView()
     await WallpaperManager.update(Initiator.heartbeatFunction)
 }
 
@@ -161,8 +202,12 @@ global.mb = menubar({
         movable: false
     },
     windowPosition,
-    preloadWindow: true
+    preloadWindow: true,
+    // The app only has a Dock icon until a new user has gone through the onboarding
+    showDockIcon: IS_FIRST_RUN
 })
+
+keepWindowOpenDuringFirstRun()
 
 /**
  * Different locations of the Windows taskbar, with respective window positions.
@@ -303,17 +348,14 @@ mb.on('ready', () => {
         })
     }
 
-    // If first run, show user the window
-    if (AppConfigStore.firstRun) {
-        mb.showWindow()
-        // If macOS, no onboarding, so first run must be reset here
-        if (process.platform === 'darwin') {
-            AppConfigStore.firstRun = false
-        }
+    // If first run, show user the window. It stays a first run until they finish the onboarding.
+    if (IS_FIRST_RUN) {
+        showFirstRunWindow().catch(error => log.error('Failed to show first run window:', error))
     }
 
-    // Run an update on start
-    WallpaperManager.update(Initiator.user)
+    // Run an update on start, first choosing a view for a new user so their desktop changes
+    // right away
+    ensureDefaultView().then(() => WallpaperManager.update(Initiator.user))
 })
 
 /**
@@ -407,6 +449,8 @@ ipc.answerRenderer<void, RootSatelliteConfig | undefined>(
 ipc.answerRenderer<number, void>(SET_WALLPAPER_CHANNEL, async viewId => {
     log.info('Wallpaper set request received for view:', viewId)
     AppConfigStore.currentViewId = viewId
+    // The view is shown on the desktop the user picked it from, even one SpaceEye wasn't on
+    WallpaperManager.showOnCurrentDesktops()
     await WallpaperManager.update(Initiator.user)
 })
 
@@ -415,9 +459,98 @@ ipc.answerRenderer<number, void>(RELOAD_VIEW, async viewId => {
     await WallpaperManager.update(Initiator.user, true)
 })
 
-ipc.answerRenderer<void, number | undefined>(GET_CURRENT_VIEW_CHANNEL, () => {
+ipc.answerRenderer<void, number | undefined>(GET_CURRENT_VIEW_CHANNEL, async () => {
     log.info('Current view request received')
+    // For a new user, this is the view chosen for them
+    await ensureDefaultView()
     return AppConfigStore.currentViewId
+})
+
+ipc.answerRenderer<void, CustomView[]>(GET_CUSTOM_VIEWS_CHANNEL, () => {
+    log.info('Custom views request received')
+    return AppConfigStore.customViews
+})
+
+/**
+ * Check whether a custom view can be cropped from a view. Only full disk views
+ * can be cropped.
+ *
+ * @param sourceViewId - ID of the view to crop
+ * @returns Whether the view is a full disk view in the satellite config
+ */
+async function isCustomViewSource(sourceViewId: number): Promise<boolean> {
+    try {
+        const sourceView = await SatelliteConfigStore.Instance.getViewById(sourceViewId)
+        return sourceView !== undefined && isFullDiskView(sourceView)
+    } catch (error) {
+        log.error('Failed to get satellite config to check the source of a custom view:', error)
+        return false
+    }
+}
+
+ipc.answerRenderer<CreateCustomViewIpcRequest, CustomView | undefined>(
+    CREATE_CUSTOM_VIEW_CHANNEL,
+    async request => {
+        log.info('Create custom view request received for view:', request.sourceViewId)
+        if (!(await isCustomViewSource(request.sourceViewId))) {
+            log.error('Unable to create custom view; not a full disk view:', request.sourceViewId)
+            return undefined
+        }
+        const customView = AppConfigStore.addCustomView(
+            request.sourceViewId,
+            sanitizeCropRegion(request.crop)
+        )
+        // Select the new view and start updating the wallpaper to it (without waiting for it to
+        // finish, so the new view can be shown right away)
+        AppConfigStore.currentViewId = customView.id
+        WallpaperManager.showOnCurrentDesktops()
+        WallpaperManager.update(Initiator.user)
+        return customView
+    }
+)
+
+ipc.answerRenderer<UpdateCustomViewIpcRequest, CustomView | undefined>(
+    UPDATE_CUSTOM_VIEW_CHANNEL,
+    async request => {
+        log.info('Update custom view request received for view:', request.viewId)
+        if (!(await isCustomViewSource(request.sourceViewId))) {
+            log.error('Unable to change custom view; not a full disk view:', request.sourceViewId)
+            return undefined
+        }
+        const isCurrentView = AppConfigStore.currentViewId === request.viewId
+        const customView = AppConfigStore.updateCustomView(
+            request.viewId,
+            request.sourceViewId,
+            sanitizeCropRegion(request.crop)
+        )
+        if (customView === undefined) {
+            log.error('Unable to change custom view; no such view:', request.viewId)
+            return undefined
+        }
+        // If the view is the one being shown, show what it has become. A view that isn't being
+        // shown is changed without touching the wallpaper.
+        if (isCurrentView) {
+            AppConfigStore.currentViewId = customView.id
+            WallpaperManager.update(Initiator.user)
+        }
+        return customView
+    }
+)
+
+ipc.answerRenderer<number, boolean>(DELETE_CUSTOM_VIEW_CHANNEL, viewId => {
+    log.info('Delete custom view request received for view:', viewId)
+    const isCurrentView = AppConfigStore.currentViewId === viewId
+    const customView = AppConfigStore.removeCustomView(viewId)
+    if (customView === undefined) {
+        log.error('Unable to delete custom view; no such view:', viewId)
+        return false
+    }
+    // If the view was the one being shown, go back to the full disk view it was cropped from
+    if (isCurrentView) {
+        AppConfigStore.currentViewId = customView.sourceViewId
+        WallpaperManager.update(Initiator.user)
+    }
+    return true
 })
 
 ipc.answerRenderer<DownloadThumbnailIpcRequest, DownloadedThumbnailIpc>(
@@ -438,15 +571,24 @@ ipc.answerRenderer<DownloadThumbnailIpcRequest, DownloadedThumbnailIpc>(
         if (webResponse.status === 304) {
             return { isModified: false }
         }
-        const b64Image = Buffer.from(webResponse.data, 'binary').toString('base64')
+        const imageData = Buffer.from(webResponse.data, 'binary')
         const contentType = webResponse.headers['content-type'] ?? 'image/jpeg'
+        // Custom view thumbnails are cropped from the downloaded image
+        const dataUrl =
+            request.crop !== undefined
+                ? cropThumbnail(imageData, sanitizeCropRegion(request.crop))
+                : `data:${contentType};base64,${imageData.toString('base64')}`
+        if (dataUrl === undefined) {
+            log.error('Unable to crop thumbnail:', request.url)
+            return {}
+        }
         let timeTaken: number | undefined
         if (webResponse.headers['x-amz-meta-time-image-taken'] !== undefined) {
             timeTaken = moment.utc(webResponse.headers['x-amz-meta-time-image-taken']).valueOf()
         }
         return {
             isModified: true,
-            dataUrl: `data:${contentType};base64,${b64Image}`,
+            dataUrl,
             isBackup: toBoolean(webResponse.headers['x-amz-meta-is-backup'] ?? ''),
             timeTaken,
             etag: webResponse.headers.etag ?? undefined
@@ -469,6 +611,9 @@ ipc.answerRenderer<void, boolean>(GET_FIRST_RUN, () => {
 
 ipc.answerRenderer<boolean>(SET_FIRST_RUN, firstRun => {
     AppConfigStore.firstRun = firstRun
+    if (!firstRun) {
+        finishFirstRun()
+    }
 })
 
 ipc.answerRenderer<void, boolean>(GET_AUTO_UPDATE, () => {
@@ -477,6 +622,56 @@ ipc.answerRenderer<void, boolean>(GET_AUTO_UPDATE, () => {
 
 ipc.answerRenderer<boolean>(SET_AUTO_UPDATE, autoUpdate => {
     AppConfigStore.autoUpdate = autoUpdate
+})
+
+ipc.answerRenderer<void, number>(GET_FULL_DISK_SCALE, () => {
+    return AppConfigStore.fullDiskScale
+})
+
+let fullDiskScaleUpdateTimeout: NodeJS.Timeout | undefined
+
+ipc.answerRenderer<number>(SET_FULL_DISK_SCALE, fullDiskScale => {
+    log.info('Full disk scale set request received:', fullDiskScale)
+    AppConfigStore.fullDiskScale = fullDiskScale
+    // Redraw the wallpaper at the new size once the setting stops changing (adjusting it with
+    // the keyboard sends a request for every step)
+    if (fullDiskScaleUpdateTimeout !== undefined) {
+        clearTimeout(fullDiskScaleUpdateTimeout)
+    }
+    fullDiskScaleUpdateTimeout = setTimeout(() => {
+        fullDiskScaleUpdateTimeout = undefined
+        WallpaperManager.update(Initiator.user)
+    }, FULL_DISK_SCALE_UPDATE_DELAY)
+})
+
+ipc.answerRenderer<void, DisplayTargetSettings>(GET_DISPLAY_TARGETS, () => {
+    return getDisplayTargetSettings()
+})
+
+ipc.answerRenderer<WallpaperTargetMode, DisplayTargetSettings>(SET_WALLPAPER_TARGET_MODE, mode => {
+    setWallpaperTargetMode(sanitizeTargetMode(mode))
+    // Going back to every display and desktop puts the wallpaper on the ones that were left out
+    WallpaperManager.update(Initiator.user)
+    return getDisplayTargetSettings()
+})
+
+ipc.answerRenderer<SetDisplayEnabledIpcRequest, DisplayTargetSettings>(
+    SET_DISPLAY_ENABLED,
+    request => {
+        setDisplayEnabled(request.displayId, request.isEnabled)
+        if (request.isEnabled) {
+            // Show the wallpaper on the display right away, whatever is on it now
+            WallpaperManager.showOnCurrentDesktops(request.displayId)
+            WallpaperManager.update(Initiator.user)
+        }
+        return getDisplayTargetSettings()
+    }
+)
+
+ipc.answerRenderer(SHOW_ON_CURRENT_DESKTOPS, async () => {
+    log.info('Request received to show the wallpaper on the current desktops')
+    WallpaperManager.showOnCurrentDesktops()
+    await WallpaperManager.update(Initiator.user)
 })
 
 ipc.answerRenderer(OPEN_WINDOWS_ICON_SETTINGS, () => {
@@ -508,6 +703,8 @@ if (process.platform === 'darwin') {
         'NSWorkspaceActiveSpaceDidChangeNotification',
         async () => {
             log.debug('macOS active space changed')
+            // A request to show SpaceEye on the desktop the user was on isn't meant for this one
+            WallpaperManager.cancelDesktopRequests()
             await WallpaperManager.update(Initiator.displayChangeWatcher)
         }
     )
