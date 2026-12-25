@@ -49,6 +49,16 @@ jobs:
         # Run through Yarn: on Windows, npx cannot run the shims Yarn writes to node_modules/.bin
         run: yarn gulp build-ci
 
+      - name: Select Xcode 26 (macOS)
+        if: startsWith(matrix.os, 'macos')
+        # The app icon is an Icon Composer document, which takes Xcode 26 or later to compile. The
+        # runner has one installed, but uses an earlier Xcode unless told otherwise.
+        run: |
+          xcode="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
+          echo "Selecting $xcode"
+          sudo xcode-select --switch "$xcode"
+          xcodebuild -version
+
       - name: Electron Builder (macOS)
         if: startsWith(matrix.os, 'macos')
         # Signs the apps with the certificate in CSC_LINK and notarizes them. On a version tag, also
