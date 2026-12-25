@@ -25,6 +25,7 @@ import {
     GET_CURRENT_VIEW_CHANNEL,
     GET_CUSTOM_VIEWS_CHANNEL,
     GET_FIRST_RUN,
+    GET_FULL_DISK_SCALE,
     GET_SATELLITE_CONFIG_CHANNEL,
     GET_START_ON_LOGIN,
     GET_VIEW_DOWNLOAD_TIME,
@@ -33,6 +34,7 @@ import {
     RELOAD_VIEW,
     SET_AUTO_UPDATE,
     SET_FIRST_RUN,
+    SET_FULL_DISK_SCALE,
     SET_START_ON_LOGIN,
     SET_WALLPAPER_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
@@ -48,6 +50,9 @@ import { formatAxiosError } from './utils'
 import { latestViewDownloadTimes, WallpaperManager } from './wallpaper_manager'
 
 const HEARTBEAT_INTERVAL = 60000
+
+// How long to wait after the full disk size setting changes before redrawing the wallpaper
+const FULL_DISK_SCALE_UPDATE_DELAY = 300
 let heartbeatHandle: NodeJS.Timeout
 
 // let win: BrowserWindow | null
@@ -528,6 +533,26 @@ ipc.answerRenderer<void, boolean>(GET_AUTO_UPDATE, () => {
 
 ipc.answerRenderer<boolean>(SET_AUTO_UPDATE, autoUpdate => {
     AppConfigStore.autoUpdate = autoUpdate
+})
+
+ipc.answerRenderer<void, number>(GET_FULL_DISK_SCALE, () => {
+    return AppConfigStore.fullDiskScale
+})
+
+let fullDiskScaleUpdateTimeout: NodeJS.Timeout | undefined
+
+ipc.answerRenderer<number>(SET_FULL_DISK_SCALE, fullDiskScale => {
+    log.info('Full disk scale set request received:', fullDiskScale)
+    AppConfigStore.fullDiskScale = fullDiskScale
+    // Redraw the wallpaper at the new size once the setting stops changing (adjusting it with
+    // the keyboard sends a request for every step)
+    if (fullDiskScaleUpdateTimeout !== undefined) {
+        clearTimeout(fullDiskScaleUpdateTimeout)
+    }
+    fullDiskScaleUpdateTimeout = setTimeout(() => {
+        fullDiskScaleUpdateTimeout = undefined
+        WallpaperManager.update(Initiator.user)
+    }, FULL_DISK_SCALE_UPDATE_DELAY)
 })
 
 ipc.answerRenderer(OPEN_WINDOWS_ICON_SETTINGS, () => {

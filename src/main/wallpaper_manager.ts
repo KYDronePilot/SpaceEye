@@ -30,6 +30,7 @@ import { MacOSWallpaperInterface } from './os_wallpaper_interface/macos'
 import { WindowsWallpaperInterface } from './os_wallpaper_interface/windows'
 import { SatelliteConfigStore } from './satellite_config_store'
 import { Initiator, UpdateLock } from './update_lock'
+import { cleanUpComposedWallpapers, composeWallpaper } from './wallpaper_composer'
 
 const log = electronLog.scope('wallpaper-manager')
 
@@ -41,6 +42,21 @@ if (process.platform === 'darwin') {
 }
 
 export const latestViewDownloadTimes: { [key: number]: number | undefined } = {}
+
+/**
+ * An image to set as the wallpaper of a monitor.
+ */
+interface MonitorWallpaper {
+    /**
+     * Path to the image
+     */
+    path: string
+
+    /**
+     * How the operating system should scale the image
+     */
+    scaling: ScalingOption
+}
 
 export class WallpaperManager {
     private static instance?: WallpaperManager
@@ -114,6 +130,38 @@ export class WallpaperManager {
         const bestImage = maxBy(possibleImages, image => image.dimensions[0] * image.dimensions[1])!
         log.debug(`Optimal image for view "${view.id}": ${bestImage.id}`)
         return bestImage
+    }
+
+    /**
+     * Get the image to set as the wallpaper of a monitor.
+     *
+     * The image is composed for the monitor, so it can be set exactly as it is. If that fails,
+     * the image itself is used, leaving the operating system to scale it.
+     *
+     * @param imagePath - Path to the image to show on the monitor
+     * @param monitor - Monitor the wallpaper is for
+     * @param scaling - Whether the image should fill the monitor or fit within it
+     * @param fitScale - Size of an image that fits within the monitor, as a fraction of the
+     * space available to it
+     * @returns Image to set and how the operating system should scale it
+     */
+    private static async getWallpaperForMonitor(
+        imagePath: string,
+        monitor: Display,
+        scaling: ScalingOption,
+        fitScale: number
+    ): Promise<MonitorWallpaper> {
+        try {
+            return {
+                path: await composeWallpaper(imagePath, monitor, scaling, fitScale),
+                // Composed wallpapers are the shape of the monitor, so filling it shows all of
+                // them, and can never leave a gap for the system's fill color to show through
+                scaling: ScalingOption.fill
+            }
+        } catch (error) {
+            log.error(`Failed to compose wallpaper for monitor ${monitor.id}:`, error)
+            return { path: imagePath, scaling }
+        }
     }
 
     /**
@@ -251,11 +299,32 @@ export class WallpaperManager {
             log.debug('Monitors changed during update process')
             throw new MonitorConfigChangedError()
         }
+        // Compose the wallpaper of each monitor. Done one at a time, since monitors that match
+        // share a wallpaper.
+        const fitScale = AppConfigStore.fullDiskScale
+        const wallpapers: MonitorWallpaper[] = []
+        for (const monitor of monitors) {
+            wallpapers.push(
+                // eslint-disable-next-line no-await-in-loop
+                await WallpaperManager.getWallpaperForMonitor(
+                    wallpaperPath,
+                    monitor,
+                    scaling,
+                    fitScale
+                )
+            )
+        }
+        // Make sure we still have the lock
+        if (!lock.isStillHeld()) {
+            log.debug('Lost update lock while composing wallpapers')
+            throw new LockInvalidatedError()
+        }
         // Set the wallpaper on monitors that don't have it set yet. The index must be the
         // monitor's position among all monitors, since that is how Windows identifies it.
         monitors.forEach((monitor, i) => {
-            if (wallpaperInterface.getWallpaper(monitor, i) !== wallpaperPath) {
-                wallpaperInterface.setWallpaper(monitor, i, wallpaperPath, scaling)
+            const wallpaper = wallpapers[i]
+            if (wallpaperInterface.getWallpaper(monitor, i) !== wallpaper.path) {
+                wallpaperInterface.setWallpaper(monitor, i, wallpaper.path, wallpaper.scaling)
             }
         })
         // If there was an old image and we were forced to update, delete it
@@ -292,12 +361,18 @@ export class WallpaperManager {
             // Try to run the pipeline and release the lock when done
             await WallpaperManager.updatePipeline(lock, force)
             lock.release()
-            // Delete old images
+            // Delete old images, then the wallpapers composed from them
             await DownloadedImage.cleanupOldImages()
+            await cleanUpComposedWallpapers()
             return true
         } catch (error) {
             if (error instanceof RequestCancelledError) {
                 log.info('Image download request cancelled')
+                return false
+            }
+            // Another update took over, or this one took too long
+            if (error instanceof LockInvalidatedError) {
+                log.info('Update abandoned; lock no longer held')
                 return false
             }
             log.error('Error while updating. Invalidating lock.', error)

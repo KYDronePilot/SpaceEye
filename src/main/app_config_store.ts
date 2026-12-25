@@ -6,6 +6,7 @@ import electronLog from 'electron-log'
 import Store from 'electron-store'
 
 import { CropRegion, CUSTOM_VIEW_ID_OFFSET, CustomView } from '../shared/custom_views'
+import { sanitizeFitScale } from '../shared/wallpaper_layout'
 
 const log = electronLog.scope('app-config-store')
 
@@ -15,6 +16,7 @@ const FIRST_RUN_KEY = 'FIRST_RUN'
 const AUTO_UPDATE_KEY = 'AUTO_UPDATE'
 const CUSTOM_VIEWS_KEY = 'CUSTOM_VIEWS'
 const NEXT_CUSTOM_VIEW_ID_KEY = 'NEXT_CUSTOM_VIEW_ID'
+const FULL_DISK_SCALE_KEY = 'FULL_DISK_SCALE'
 
 export class AppConfigStore {
     private static store = new Store()
@@ -61,6 +63,20 @@ export class AppConfigStore {
     public static set autoUpdate(value: boolean) {
         log.debug('Setting auto update to:', value)
         AppConfigStore.store.set(AUTO_UPDATE_KEY, value)
+    }
+
+    /**
+     * Size of full disk views on the desktop, as a fraction of the space available to them.
+     *
+     * @returns Full disk scale
+     */
+    public static get fullDiskScale(): number {
+        return sanitizeFitScale(AppConfigStore.store.get(FULL_DISK_SCALE_KEY))
+    }
+
+    public static set fullDiskScale(value: number) {
+        log.debug('Setting full disk scale to:', value)
+        AppConfigStore.store.set(FULL_DISK_SCALE_KEY, sanitizeFitScale(value))
     }
 
     /**

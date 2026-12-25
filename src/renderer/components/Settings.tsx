@@ -10,6 +10,7 @@ import {
     FormControlLabel,
     Grid,
     Link,
+    Slider,
     Switch,
     Typography
 } from '@material-ui/core'
@@ -23,11 +24,14 @@ import styled from 'styled-components'
 
 import {
     GET_AUTO_UPDATE,
+    GET_FULL_DISK_SCALE,
     GET_START_ON_LOGIN,
     QUIT_APPLICATION_CHANNEL,
     SET_AUTO_UPDATE,
+    SET_FULL_DISK_SCALE,
     SET_START_ON_LOGIN
 } from '../../shared/IpcDefinitions'
+import { DEFAULT_FIT_SCALE, MAX_FIT_SCALE, MIN_FIT_SCALE } from '../../shared/wallpaper_layout'
 
 const SectionsContainer = styled.div`
     display: flex;
@@ -153,6 +157,51 @@ const SettingsSwitch: React.FC<SettingsSwitchProps> = props => {
     )
 }
 
+const SliderContainer = styled.div`
+    width: 250px;
+    margin: 12px 16px 0;
+`
+
+interface FullDiskSizeSliderProps {
+    /**
+     * Size of full disk views, as a fraction of the space available to them
+     */
+    scale: number
+    onChange: (scale: number) => void
+    onChangeCommitted: (scale: number) => void
+}
+
+/**
+ * Slider for how large full disk views are drawn on the desktop.
+ *
+ * @param props - Props
+ * @returns Slider with a label and description
+ */
+const FullDiskSizeSlider: React.FC<FullDiskSizeSliderProps> = props => {
+    const { scale, onChange, onChangeCommitted } = props
+    return (
+        <SliderContainer>
+            <Typography id="full-disk-size-label" variant="body1">
+                Full disk size: {Math.round(scale * 100)}%
+            </Typography>
+            <Slider
+                aria-labelledby="full-disk-size-label"
+                color="primary"
+                min={MIN_FIT_SCALE * 100}
+                max={MAX_FIT_SCALE * 100}
+                step={5}
+                value={Math.round(scale * 100)}
+                onChange={(_, value) => onChange((value as number) / 100)}
+                onChangeCommitted={(_, value) => onChangeCommitted((value as number) / 100)}
+            />
+            <Typography variant="caption" color="textSecondary">
+                How much of the screen a full disk view of the Earth takes up. It is always kept
+                clear of the {process.platform === 'darwin' ? 'menu bar and Dock' : 'taskbar'}.
+            </Typography>
+        </SliderContainer>
+    )
+}
+
 const AppIcon = styled.img`
     width: 70px;
     height: 70px;
@@ -203,10 +252,13 @@ interface SettingsProps {
     onClickQuit: () => void
     onClickStartOnLoginSwitch: (shouldStart: boolean) => void
     onClickAutoUpdateSwitch: (autoUpdate: boolean) => void
+    onChangeFullDiskScale: (scale: number) => void
+    onCommitFullDiskScale: (scale: number) => void
     openAboutApp: () => void
     closeAboutApp: () => void
     shouldStartOnLogin: boolean
     autoUpdate: boolean
+    fullDiskScale: number
     aboutAppVisible: boolean
 }
 
@@ -216,10 +268,13 @@ const Settings: React.FC<SettingsProps> = props => {
         onClickQuit,
         onClickStartOnLoginSwitch,
         onClickAutoUpdateSwitch,
+        onChangeFullDiskScale,
+        onCommitFullDiskScale,
         openAboutApp,
         closeAboutApp,
         shouldStartOnLogin,
         autoUpdate,
+        fullDiskScale,
         aboutAppVisible
     } = props
 
@@ -277,6 +332,11 @@ const Settings: React.FC<SettingsProps> = props => {
                             label="Auto update"
                         />
                     )}
+                    <FullDiskSizeSlider
+                        scale={fullDiskScale}
+                        onChange={onChangeFullDiskScale}
+                        onChangeCommitted={onCommitFullDiskScale}
+                    />
                 </Grid>
             </SettingsColumn>
             <AboutThisApp onClickDone={closeAboutApp} visible={aboutAppVisible} />
@@ -288,6 +348,7 @@ interface SettingsManagerState {
     backCLicked: boolean
     startOnLogin: boolean
     autoUpdate: boolean
+    fullDiskScale: number
     isLoaded: boolean
     aboutAppVisible: boolean
 }
@@ -304,6 +365,7 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
             backCLicked: false,
             startOnLogin: false,
             autoUpdate: false,
+            fullDiskScale: DEFAULT_FIT_SCALE,
             isLoaded: false,
             aboutAppVisible: false
         }
@@ -314,13 +376,15 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
     }
 
     async componentDidMount(): Promise<void> {
-        const [startOnLogin, autoUpdate] = await Promise.all([
+        const [startOnLogin, autoUpdate, fullDiskScale] = await Promise.all([
             ipc.callMain<void, boolean | undefined>(GET_START_ON_LOGIN),
-            ipc.callMain<void, boolean>(GET_AUTO_UPDATE)
+            ipc.callMain<void, boolean>(GET_AUTO_UPDATE),
+            ipc.callMain<void, number>(GET_FULL_DISK_SCALE)
         ])
         this.setState({
             startOnLogin: startOnLogin ?? false,
             autoUpdate,
+            fullDiskScale,
             isLoaded: true
         })
     }
@@ -333,6 +397,17 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
     private async onChangeAutoUpdate(autoUpdate: boolean) {
         this.setState({ autoUpdate })
         await ipc.callMain<boolean>(SET_AUTO_UPDATE, autoUpdate)
+    }
+
+    /**
+     * Save the full disk scale and redraw the wallpaper with it.
+     *
+     * Only done once the user lets go of the slider, as redrawing takes a moment.
+     *
+     * @param fullDiskScale - New full disk scale
+     */
+    private static async onCommitFullDiskScale(fullDiskScale: number) {
+        await ipc.callMain<number>(SET_FULL_DISK_SCALE, fullDiskScale)
     }
 
     private onClickBack() {
@@ -351,10 +426,13 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
                 onClickBack={this.onClickBack}
                 onClickStartOnLoginSwitch={this.onChangeStartOnLogin}
                 onClickAutoUpdateSwitch={this.onChangeAutoUpdate}
+                onChangeFullDiskScale={fullDiskScale => this.setState({ fullDiskScale })}
+                onCommitFullDiskScale={SettingsManager.onCommitFullDiskScale}
                 openAboutApp={() => this.setState({ aboutAppVisible: true })}
                 closeAboutApp={() => this.setState({ aboutAppVisible: false })}
                 shouldStartOnLogin={this.state.startOnLogin}
                 autoUpdate={this.state.autoUpdate}
+                fullDiskScale={this.state.fullDiskScale}
                 onClickQuit={SettingsManager.onClickQuit}
                 aboutAppVisible={this.state.aboutAppVisible}
             />
