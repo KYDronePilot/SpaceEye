@@ -17,6 +17,7 @@ import styled, { ThemeProvider } from 'styled-components'
 import { GET_CURRENT_VIEW_CHANNEL, GET_FIRST_RUN, SET_FIRST_RUN } from '../../shared/IpcDefinitions'
 import { DarkTheme } from '../themes'
 import CustomViewPage from './custom_view/CustomViewPage'
+import FeedbackPrompt from './FeedbackPrompt'
 import HeaderBar from './HeaderBar'
 import OnboardingHOC from './onboarding'
 import Settings from './Settings'
@@ -132,6 +133,8 @@ class ImagePickerPage extends React.Component<RouteComponentProps, ImagePickerPa
                     }
                 />
                 {/* <Toolbar /> */}
+                {/* Never shown on top of the onboarding */}
+                {!this.state.isOnboarding && <FeedbackPrompt />}
                 <OnboardingHOC
                     show={this.state.isOnboarding}
                     hasViewSet={this.state.hasViewSet}

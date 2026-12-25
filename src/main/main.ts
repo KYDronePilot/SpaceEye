@@ -25,14 +25,17 @@ import {
     SetDisplayEnabledIpcRequest,
     WallpaperTargetMode
 } from '../shared/display_targets'
+import { FeedbackPrompt } from '../shared/feedback'
 import {
     CREATE_CUSTOM_VIEW_CHANNEL,
     DELETE_CUSTOM_VIEW_CHANNEL,
+    DISMISS_STAR_PROMPT,
     DOWNLOAD_THUMBNAIL_CHANNEL,
     GET_AUTO_UPDATE,
     GET_CURRENT_VIEW_CHANNEL,
     GET_CUSTOM_VIEWS_CHANNEL,
     GET_DISPLAY_TARGETS,
+    GET_FEEDBACK_PROMPT,
     GET_FIRST_RUN,
     GET_FULL_DISK_SCALE,
     GET_SATELLITE_CONFIG_CHANNEL,
@@ -49,6 +52,7 @@ import {
     SET_WALLPAPER_CHANNEL,
     SET_WALLPAPER_TARGET_MODE,
     SHOW_ON_CURRENT_DESKTOPS,
+    STAR_ON_GITHUB,
     UPDATE_CUSTOM_VIEW_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../shared/IpcDefinitions'
@@ -61,6 +65,7 @@ import {
     setWallpaperTargetMode
 } from './display_targets'
 import { resolveDnsBeforeRequests } from './dns_handler'
+import { dismissStarPrompt, getFeedbackPrompt, handleWindowShown, starOnGitHub } from './feedback'
 import {
     ensureDefaultView,
     finishFirstRun,
@@ -291,6 +296,8 @@ mb.on('after-create-window', () => {
     })
 
     mb.on('show', () => {
+        // Counted before the renderer is told, so that it finds out about a prompt that is now due
+        handleWindowShown()
         visibilityChangeAlert(true)
         setWindowVisibility(true)
         updateToolbarIcon()
@@ -696,6 +703,18 @@ ipc.answerRenderer(OPEN_WINDOWS_ICON_SETTINGS, () => {
 ipc.answerRenderer<number, number | undefined>(GET_VIEW_DOWNLOAD_TIME, viewId => {
     log.info('Getting latest download time for view', viewId)
     return latestViewDownloadTimes[viewId]
+})
+
+ipc.answerRenderer<void, FeedbackPrompt | undefined>(GET_FEEDBACK_PROMPT, () => {
+    return getFeedbackPrompt()
+})
+
+ipc.answerRenderer(DISMISS_STAR_PROMPT, () => {
+    dismissStarPrompt()
+})
+
+ipc.answerRenderer(STAR_ON_GITHUB, async () => {
+    await starOnGitHub()
 })
 
 if (process.platform === 'darwin') {

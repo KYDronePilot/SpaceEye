@@ -17,6 +17,7 @@ import {
     sanitizeTargetMode,
     WallpaperTargetMode
 } from '../shared/display_targets'
+import { FeedbackState, sanitizeFeedbackState } from '../shared/feedback'
 import { sanitizeFitScale } from '../shared/wallpaper_layout'
 
 const log = electronLog.scope('app-config-store')
@@ -30,6 +31,7 @@ const NEXT_CUSTOM_VIEW_ID_KEY = 'NEXT_CUSTOM_VIEW_ID'
 const FULL_DISK_SCALE_KEY = 'FULL_DISK_SCALE'
 const WALLPAPER_TARGET_MODE_KEY = 'WALLPAPER_TARGET_MODE'
 const DISPLAY_CHOICES_KEY = 'DISPLAY_CHOICES'
+const FEEDBACK_KEY = 'FEEDBACK'
 
 export class AppConfigStore {
     private static store = new Store()
@@ -120,6 +122,21 @@ export class AppConfigStore {
     public static set displayChoices(value: DisplayChoice[]) {
         log.debug('Setting display choices to:', value)
         AppConfigStore.store.set(DISPLAY_CHOICES_KEY, value)
+    }
+
+    /**
+     * What is known about asking the user for feedback: how much they have used the app, and
+     * what they have been asked so far.
+     *
+     * @returns Feedback state
+     */
+    public static get feedback(): FeedbackState {
+        return sanitizeFeedbackState(AppConfigStore.store.get(FEEDBACK_KEY))
+    }
+
+    public static set feedback(value: FeedbackState) {
+        log.debug('Setting feedback state to:', value)
+        AppConfigStore.store.set(FEEDBACK_KEY, sanitizeFeedbackState(value))
     }
 
     /**
