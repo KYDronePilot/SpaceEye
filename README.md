@@ -105,11 +105,18 @@ yarn run start-dev
 
 Builds and packages app for distribution.
 
-If on macOS, creates DMG and ZIP files, or if on Windows, creates NSIS
-executable installer.
+If on macOS, creates DMG and ZIP files for Intel and for Apple Silicon Macs, or
+if on Windows, creates NSIS executable installer.
 
 ```bash
 yarn run dist
+```
+
+On macOS, this checks the packaged apps afterwards. It starts both, except that
+an Intel Mac can't start the Apple Silicon one:
+
+```bash
+node scripts/checkMacBuilds.js
 ```
 
 ## Privacy

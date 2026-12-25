@@ -119,7 +119,7 @@
         "react-router-dom": "^5.2.0",
         "simplebar-react": "^2.2.0",
         "space-eye-icons": "^0.4.0",
-        "space-eye-mac-node-api": "^1.0.2",
+        "space-eye-mac-node-api": "^1.1.0",
         "space-eye-satellite-config": "^1.1.2",
         "space-eye-windows-node-api": "^1.1.0",
         "styled-components": "^5.1.0"
