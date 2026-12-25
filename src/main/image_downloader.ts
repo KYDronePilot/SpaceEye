@@ -41,7 +41,10 @@ async function downloadStream(
                 const writer = Fs.createWriteStream(destPath)
                 const dataStream = data as Readable
                 // Get the content size (if available)
-                const contentLength = parseInt((headers ?? {})['content-length'] ?? '-1', 10)
+                const contentLength = parseInt(
+                    String((headers ?? {})['content-length'] ?? '-1'),
+                    10
+                )
                 // If none found, signal that the download has begun indeterminately
                 if (contentLength === -1) {
                     onProgress(-1)
@@ -62,6 +65,24 @@ async function downloadStream(
                 }
                 dataStream.pipe(writer)
                 let isCancelled = false
+                let hasFailed = false
+                // A download that breaks off part way (a dropped connection, for example) is
+                // reported as an error on the stream
+                dataStream.on('error', async error => {
+                    // Axios also reports a cancellation this way, which is dealt with below
+                    if (cancelToken.token.reason !== undefined || hasFailed) {
+                        return
+                    }
+                    log.debug('Download failed for:', url)
+                    hasFailed = true
+                    writer.destroy()
+                    // Delete partially downloaded file
+                    if (await existsAsync(destPath)) {
+                        log.debug('Deleting partially downloaded file:', destPath)
+                        await unlinkAsync(destPath)
+                    }
+                    reject(error)
+                })
                 cancelToken.token.promise.then(async cancellation => {
                     log.debug('Download canceled for:', url)
                     isCancelled = true
@@ -76,7 +97,7 @@ async function downloadStream(
                 writer.on('close', () => {
                     // Signal that we are done downloading
                     onProgress(undefined)
-                    if (!isCancelled) {
+                    if (!isCancelled && !hasFailed) {
                         resolve()
                     }
                 })
