@@ -75,6 +75,7 @@ async function downloadStream(
                     }
                     log.debug('Download failed for:', url)
                     hasFailed = true
+                    dataStream.unpipe(writer)
                     writer.destroy()
                     // Delete partially downloaded file
                     if (await existsAsync(destPath)) {
@@ -86,13 +87,34 @@ async function downloadStream(
                 cancelToken.token.promise.then(async cancellation => {
                     log.debug('Download canceled for:', url)
                     isCancelled = true
+                    dataStream.unpipe(writer)
                     writer.destroy()
                     // Delete partially downloaded file
                     if (await existsAsync(destPath)) {
                         log.debug('Deleting partially downloaded file:', destPath)
                         await unlinkAsync(destPath)
-                        reject(cancellation)
                     }
+                    // Reported even if the file hadn't been created yet, so the caller isn't
+                    // left waiting forever
+                    reject(cancellation)
+                })
+                // Closing the file while it is still being written to (as cancelling and a
+                // failed download both do) makes it report an error. With nothing listening,
+                // that error would stop the whole app.
+                writer.on('error', async error => {
+                    if (isCancelled || hasFailed) {
+                        return
+                    }
+                    // Anything else means the file couldn't be written
+                    log.debug('Failed to write download to:', destPath)
+                    hasFailed = true
+                    dataStream.unpipe(writer)
+                    dataStream.destroy()
+                    if (await existsAsync(destPath)) {
+                        log.debug('Deleting partially downloaded file:', destPath)
+                        await unlinkAsync(destPath)
+                    }
+                    reject(error)
                 })
                 writer.on('close', () => {
                     // Signal that we are done downloading
