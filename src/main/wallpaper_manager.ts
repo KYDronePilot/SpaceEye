@@ -475,6 +475,13 @@ export class WallpaperManager {
                 log.info('Update abandoned; lock no longer held')
                 return false
             }
+            // Nothing is wrong: on a first launch, the display can change before the default
+            // view has been chosen
+            if (error instanceof ViewNotSetError) {
+                log.info('Not updating; no view has been chosen yet')
+                lock.invalidate()
+                return false
+            }
             log.error('Error while updating. Invalidating lock.', error)
             lock.invalidate()
             // If there was an error, we couldn't complete successfully
