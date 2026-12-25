@@ -1,6 +1,7 @@
 import Axios, { AxiosError, CancelToken } from 'axios'
 import Dns from 'dns'
 import electronLog from 'electron-log'
+import net from 'net'
 import Url from 'url'
 import { promisify } from 'util'
 
@@ -84,5 +85,26 @@ export async function resolveDns(requestUrl: Url.URL, cancelToken?: CancelToken)
                 errors.forEach(response => log.warn(formatAxiosError(response)))
             }
         })
+    })
+}
+
+/**
+ * Make Axios send every request to the IP address that `resolveDns` picks for
+ * its hostname, with the hostname in the `Host` header.
+ */
+export function resolveDnsBeforeRequests(): void {
+    Axios.interceptors.request.use(async config => {
+        const requestUrl = new Url.URL(config.url!)
+        if (net.isIP(requestUrl.hostname)) {
+            return config
+        }
+        const ip = await resolveDns(requestUrl, config.cancelToken)
+        // A shallow copy, so the cancel token stays the object the caller holds. Axios listens
+        // for the cancellation on the token in this config, and a copy of the token never hears it
+        const newConfig = { ...config }
+        newConfig.headers.set('Host', requestUrl.hostname)
+        requestUrl.hostname = ip
+        newConfig.url = requestUrl.toString()
+        return newConfig
     })
 }

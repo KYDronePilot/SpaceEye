@@ -3,10 +3,8 @@ import { spawn } from 'child_process'
 import { app, powerMonitor, Rectangle, screen, systemPreferences } from 'electron'
 import { ipcMain as ipc } from 'electron-better-ipc'
 import electronLog from 'electron-log'
-import { cloneDeep } from 'lodash'
 import { menubar } from 'menubar'
 import moment from 'moment'
-import net from 'net'
 import * as path from 'path'
 // Only used for its types; the module itself is loaded at runtime in `configureStartOnLogin`
 import * as WindowsNodeApi from 'space-eye-windows-node-api'
@@ -33,7 +31,7 @@ import {
 } from '../shared/IpcDefinitions'
 import { AppConfigStore } from './app_config_store'
 import { BUILD_TYPE } from './consts'
-import { resolveDns } from './dns_handler'
+import { resolveDnsBeforeRequests } from './dns_handler'
 import { SatelliteConfigStore } from './satellite_config_store'
 import { Initiator } from './update_lock'
 import { setWindowVisibility, startUpdateChecking } from './updater'
@@ -50,24 +48,13 @@ const log = electronLog.scope('main')
 // Lets renderer processes send their logs to the main process
 electronLog.initialize()
 
-Axios.defaults.adapter = require('axios/lib/adapters/http')
+// The main process runs in Node.js, so requests go through its HTTP stack
+Axios.defaults.adapter = 'http'
 
 Axios.defaults.headers['User-Agent'] = `SpaceEye/${APP_VERSION} (${BUILD_TYPE})`
 
 // Send HEAD requests to each DNS IP, using the IP first to respond
-Axios.interceptors.request.use(async config => {
-    const newConfig = cloneDeep(config)
-    const requestUrl = new url.URL(config.url!)
-    if (net.isIP(requestUrl.hostname)) {
-        return config
-    }
-    const ip = await resolveDns(requestUrl, config.cancelToken)
-    newConfig.headers = config.headers ?? {}
-    newConfig.headers.Host = requestUrl.hostname
-    requestUrl.hostname = ip
-    newConfig.url = requestUrl.toString()
-    return newConfig
-})
+resolveDnsBeforeRequests()
 
 startUpdateChecking()
 
