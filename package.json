@@ -126,7 +126,9 @@
         "styled-components": "^5.1.0"
     },
     "resolutions": {
+        "**/app-builder-lib/semver": "^7.8.6",
         "@types/minimatch": "^5.1.2",
-        "@types/react": "^16.8.18"
+        "@types/react": "^16.8.18",
+        "electron-updater/semver": "^7.8.6"
     }
 }
