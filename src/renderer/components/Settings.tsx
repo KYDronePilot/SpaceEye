@@ -2,6 +2,7 @@
 import {
     Box,
     Button,
+    Checkbox,
     Dialog,
     DialogActions,
     DialogContent,
@@ -10,6 +11,8 @@ import {
     FormControlLabel,
     Grid,
     Link,
+    Radio,
+    RadioGroup,
     Slider,
     Switch,
     Typography
@@ -23,13 +26,23 @@ import infoIcon from 'space-eye-icons/dist/info_app.png'
 import styled from 'styled-components'
 
 import {
+    DisplayChoice,
+    DisplayTargetSettings,
+    SetDisplayEnabledIpcRequest,
+    WallpaperTargetMode
+} from '../../shared/display_targets'
+import {
     GET_AUTO_UPDATE,
+    GET_DISPLAY_TARGETS,
     GET_FULL_DISK_SCALE,
     GET_START_ON_LOGIN,
     QUIT_APPLICATION_CHANNEL,
     SET_AUTO_UPDATE,
+    SET_DISPLAY_ENABLED,
     SET_FULL_DISK_SCALE,
-    SET_START_ON_LOGIN
+    SET_START_ON_LOGIN,
+    SET_WALLPAPER_TARGET_MODE,
+    SHOW_ON_CURRENT_DESKTOPS
 } from '../../shared/IpcDefinitions'
 import { DEFAULT_FIT_SCALE, MAX_FIT_SCALE, MIN_FIT_SCALE } from '../../shared/wallpaper_layout'
 
@@ -53,6 +66,7 @@ const SectionsColumn = styled.div`
 const SettingsColumn = styled.div`
     flex-grow: 1;
     flex-basis: 400px;
+    overflow-y: auto;
 `
 
 const Row = styled.div`
@@ -202,6 +216,126 @@ const FullDiskSizeSlider: React.FC<FullDiskSizeSliderProps> = props => {
     )
 }
 
+const WallpaperTargetsContainer = styled.div`
+    width: 300px;
+    margin: 24px 16px 16px;
+`
+
+const DisplayChoicesContainer = styled.div`
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-left: 28px;
+`
+
+/**
+ * Get the name to show for a display.
+ *
+ * @param display - Display to name
+ * @param index - Position of the display among the connected displays
+ * @returns Name of the display, with its size to tell displays of the same kind apart
+ */
+function getDisplayName(display: DisplayChoice, index: number): string {
+    const name = display.label !== '' ? display.label : `Display ${index + 1}`
+    return `${name} (${display.width} × ${display.height})`
+}
+
+interface WallpaperTargetsProps {
+    settings: DisplayTargetSettings
+    onChangeMode: (mode: WallpaperTargetMode) => void
+    onChangeDisplay: (displayId: number, isEnabled: boolean) => void
+    onShowOnCurrentDesktops: () => void
+}
+
+/**
+ * Settings for which displays and desktops the wallpaper is set on.
+ *
+ * @param props - Props
+ * @returns Choice between everywhere and chosen displays, with the displays to choose from
+ */
+const WallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
+    const { settings, onChangeMode, onChangeDisplay, onShowOnCurrentDesktops } = props
+    const { mode, displays, hasDesktops } = settings
+    // With a single display and no desktops, there is nothing to choose between
+    if (!hasDesktops && displays.length < 2 && mode === WallpaperTargetMode.all) {
+        return null
+    }
+    return (
+        <WallpaperTargetsContainer>
+            <Typography id="wallpaper-targets-label" variant="body1">
+                Show on
+            </Typography>
+            <RadioGroup
+                aria-labelledby="wallpaper-targets-label"
+                value={mode}
+                onChange={(_, value) => onChangeMode(value as WallpaperTargetMode)}
+            >
+                <FormControlLabel
+                    value={WallpaperTargetMode.all}
+                    control={<Radio color="primary" size="small" />}
+                    label={
+                        <Typography variant="body2">
+                            {hasDesktops ? 'All displays and desktops' : 'All displays'}
+                        </Typography>
+                    }
+                />
+                <FormControlLabel
+                    value={WallpaperTargetMode.selected}
+                    control={<Radio color="primary" size="small" />}
+                    label={<Typography variant="body2">Only the ones I choose</Typography>}
+                />
+            </RadioGroup>
+            {mode === WallpaperTargetMode.selected && (
+                <DisplayChoicesContainer>
+                    {displays.map((display, i) => (
+                        <FormControlLabel
+                            key={display.id}
+                            control={
+                                <Checkbox
+                                    color="primary"
+                                    size="small"
+                                    checked={display.isEnabled}
+                                    onChange={(_, checked) => onChangeDisplay(display.id, checked)}
+                                />
+                            }
+                            label={
+                                <Typography variant="body2">
+                                    {getDisplayName(display, i)}
+                                </Typography>
+                            }
+                        />
+                    ))}
+                    <Box my={0.5} />
+                    {hasDesktops ? (
+                        <>
+                            <Typography variant="caption" color="textSecondary">
+                                Only desktops (Spaces) already showing SpaceEye are kept up to date.
+                                To add the desktop you are on, pick a view or click below. To remove
+                                one, give it another wallpaper in System Settings.
+                            </Typography>
+                            <Box my={0.5} />
+                            <Button
+                                variant="outlined"
+                                color="primary"
+                                size="small"
+                                disabled={!displays.some(display => display.isEnabled)}
+                                onClick={onShowOnCurrentDesktops}
+                            >
+                                Show on this desktop
+                            </Button>
+                        </>
+                    ) : (
+                        <Typography variant="caption" color="textSecondary">
+                            A display that is turned off keeps the wallpaper it has until you choose
+                            another one for it.
+                        </Typography>
+                    )}
+                </DisplayChoicesContainer>
+            )}
+        </WallpaperTargetsContainer>
+    )
+}
+
 const AppIcon = styled.img`
     width: 70px;
     height: 70px;
@@ -254,11 +388,15 @@ interface SettingsProps {
     onClickAutoUpdateSwitch: (autoUpdate: boolean) => void
     onChangeFullDiskScale: (scale: number) => void
     onCommitFullDiskScale: (scale: number) => void
+    onChangeTargetMode: (mode: WallpaperTargetMode) => void
+    onChangeDisplayEnabled: (displayId: number, isEnabled: boolean) => void
+    onShowOnCurrentDesktops: () => void
     openAboutApp: () => void
     closeAboutApp: () => void
     shouldStartOnLogin: boolean
     autoUpdate: boolean
     fullDiskScale: number
+    displayTargets: DisplayTargetSettings
     aboutAppVisible: boolean
 }
 
@@ -270,11 +408,15 @@ const Settings: React.FC<SettingsProps> = props => {
         onClickAutoUpdateSwitch,
         onChangeFullDiskScale,
         onCommitFullDiskScale,
+        onChangeTargetMode,
+        onChangeDisplayEnabled,
+        onShowOnCurrentDesktops,
         openAboutApp,
         closeAboutApp,
         shouldStartOnLogin,
         autoUpdate,
         fullDiskScale,
+        displayTargets,
         aboutAppVisible
     } = props
 
@@ -337,6 +479,12 @@ const Settings: React.FC<SettingsProps> = props => {
                         onChange={onChangeFullDiskScale}
                         onChangeCommitted={onCommitFullDiskScale}
                     />
+                    <WallpaperTargets
+                        settings={displayTargets}
+                        onChangeMode={onChangeTargetMode}
+                        onChangeDisplay={onChangeDisplayEnabled}
+                        onShowOnCurrentDesktops={onShowOnCurrentDesktops}
+                    />
                 </Grid>
             </SettingsColumn>
             <AboutThisApp onClickDone={closeAboutApp} visible={aboutAppVisible} />
@@ -349,6 +497,7 @@ interface SettingsManagerState {
     startOnLogin: boolean
     autoUpdate: boolean
     fullDiskScale: number
+    displayTargets: DisplayTargetSettings
     isLoaded: boolean
     aboutAppVisible: boolean
 }
@@ -366,25 +515,30 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
             startOnLogin: false,
             autoUpdate: false,
             fullDiskScale: DEFAULT_FIT_SCALE,
+            displayTargets: { mode: WallpaperTargetMode.all, displays: [], hasDesktops: false },
             isLoaded: false,
             aboutAppVisible: false
         }
 
         this.onChangeStartOnLogin = this.onChangeStartOnLogin.bind(this)
         this.onChangeAutoUpdate = this.onChangeAutoUpdate.bind(this)
+        this.onChangeTargetMode = this.onChangeTargetMode.bind(this)
+        this.onChangeDisplayEnabled = this.onChangeDisplayEnabled.bind(this)
         this.onClickBack = this.onClickBack.bind(this)
     }
 
     async componentDidMount(): Promise<void> {
-        const [startOnLogin, autoUpdate, fullDiskScale] = await Promise.all([
+        const [startOnLogin, autoUpdate, fullDiskScale, displayTargets] = await Promise.all([
             ipc.callMain<void, boolean | undefined>(GET_START_ON_LOGIN),
             ipc.callMain<void, boolean>(GET_AUTO_UPDATE),
-            ipc.callMain<void, number>(GET_FULL_DISK_SCALE)
+            ipc.callMain<void, number>(GET_FULL_DISK_SCALE),
+            ipc.callMain<void, DisplayTargetSettings>(GET_DISPLAY_TARGETS)
         ])
         this.setState({
             startOnLogin: startOnLogin ?? false,
             autoUpdate,
             fullDiskScale,
+            displayTargets,
             isLoaded: true
         })
     }
@@ -410,6 +564,29 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
         await ipc.callMain<number>(SET_FULL_DISK_SCALE, fullDiskScale)
     }
 
+    /**
+     * Show SpaceEye on the desktops the user is on now, whatever wallpaper they have.
+     */
+    private static async onShowOnCurrentDesktops() {
+        await ipc.callMain(SHOW_ON_CURRENT_DESKTOPS)
+    }
+
+    private async onChangeTargetMode(mode: WallpaperTargetMode) {
+        const displayTargets = await ipc.callMain<WallpaperTargetMode, DisplayTargetSettings>(
+            SET_WALLPAPER_TARGET_MODE,
+            mode
+        )
+        this.setState({ displayTargets })
+    }
+
+    private async onChangeDisplayEnabled(displayId: number, isEnabled: boolean) {
+        const displayTargets = await ipc.callMain<
+            SetDisplayEnabledIpcRequest,
+            DisplayTargetSettings
+        >(SET_DISPLAY_ENABLED, { displayId, isEnabled })
+        this.setState({ displayTargets })
+    }
+
     private onClickBack() {
         this.setState({ backCLicked: true })
     }
@@ -428,11 +605,15 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
                 onClickAutoUpdateSwitch={this.onChangeAutoUpdate}
                 onChangeFullDiskScale={fullDiskScale => this.setState({ fullDiskScale })}
                 onCommitFullDiskScale={SettingsManager.onCommitFullDiskScale}
+                onChangeTargetMode={this.onChangeTargetMode}
+                onChangeDisplayEnabled={this.onChangeDisplayEnabled}
+                onShowOnCurrentDesktops={SettingsManager.onShowOnCurrentDesktops}
                 openAboutApp={() => this.setState({ aboutAppVisible: true })}
                 closeAboutApp={() => this.setState({ aboutAppVisible: false })}
                 shouldStartOnLogin={this.state.startOnLogin}
                 autoUpdate={this.state.autoUpdate}
                 fullDiskScale={this.state.fullDiskScale}
+                displayTargets={this.state.displayTargets}
                 onClickQuit={SettingsManager.onClickQuit}
                 aboutAppVisible={this.state.aboutAppVisible}
             />

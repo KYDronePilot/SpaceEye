@@ -19,11 +19,18 @@ import {
     sanitizeCropRegion
 } from '../shared/custom_views'
 import {
+    DisplayTargetSettings,
+    sanitizeTargetMode,
+    SetDisplayEnabledIpcRequest,
+    WallpaperTargetMode
+} from '../shared/display_targets'
+import {
     CREATE_CUSTOM_VIEW_CHANNEL,
     DOWNLOAD_THUMBNAIL_CHANNEL,
     GET_AUTO_UPDATE,
     GET_CURRENT_VIEW_CHANNEL,
     GET_CUSTOM_VIEWS_CHANNEL,
+    GET_DISPLAY_TARGETS,
     GET_FIRST_RUN,
     GET_FULL_DISK_SCALE,
     GET_SATELLITE_CONFIG_CHANNEL,
@@ -33,15 +40,23 @@ import {
     QUIT_APPLICATION_CHANNEL,
     RELOAD_VIEW,
     SET_AUTO_UPDATE,
+    SET_DISPLAY_ENABLED,
     SET_FIRST_RUN,
     SET_FULL_DISK_SCALE,
     SET_START_ON_LOGIN,
     SET_WALLPAPER_CHANNEL,
+    SET_WALLPAPER_TARGET_MODE,
+    SHOW_ON_CURRENT_DESKTOPS,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../shared/IpcDefinitions'
 import { AppConfigStore } from './app_config_store'
 import { BUILD_TYPE } from './consts'
 import { cropThumbnail } from './custom_view'
+import {
+    getDisplayTargetSettings,
+    setDisplayEnabled,
+    setWallpaperTargetMode
+} from './display_targets'
 import { resolveDnsBeforeRequests } from './dns_handler'
 import {
     ensureDefaultView,
@@ -431,6 +446,8 @@ ipc.answerRenderer<void, RootSatelliteConfig | undefined>(
 ipc.answerRenderer<number, void>(SET_WALLPAPER_CHANNEL, async viewId => {
     log.info('Wallpaper set request received for view:', viewId)
     AppConfigStore.currentViewId = viewId
+    // The view is shown on the desktop the user picked it from, even one SpaceEye wasn't on
+    WallpaperManager.showOnCurrentDesktops()
     await WallpaperManager.update(Initiator.user)
 })
 
@@ -474,6 +491,7 @@ ipc.answerRenderer<CreateCustomViewIpcRequest, CustomView | undefined>(
         // Select the new view and start updating the wallpaper to it (without waiting for it to
         // finish, so the new view can be shown right away)
         AppConfigStore.currentViewId = customView.id
+        WallpaperManager.showOnCurrentDesktops()
         WallpaperManager.update(Initiator.user)
         return customView
     }
@@ -570,6 +588,36 @@ ipc.answerRenderer<number>(SET_FULL_DISK_SCALE, fullDiskScale => {
     }, FULL_DISK_SCALE_UPDATE_DELAY)
 })
 
+ipc.answerRenderer<void, DisplayTargetSettings>(GET_DISPLAY_TARGETS, () => {
+    return getDisplayTargetSettings()
+})
+
+ipc.answerRenderer<WallpaperTargetMode, DisplayTargetSettings>(SET_WALLPAPER_TARGET_MODE, mode => {
+    setWallpaperTargetMode(sanitizeTargetMode(mode))
+    // Going back to every display and desktop puts the wallpaper on the ones that were left out
+    WallpaperManager.update(Initiator.user)
+    return getDisplayTargetSettings()
+})
+
+ipc.answerRenderer<SetDisplayEnabledIpcRequest, DisplayTargetSettings>(
+    SET_DISPLAY_ENABLED,
+    request => {
+        setDisplayEnabled(request.displayId, request.isEnabled)
+        if (request.isEnabled) {
+            // Show the wallpaper on the display right away, whatever is on it now
+            WallpaperManager.showOnCurrentDesktops(request.displayId)
+            WallpaperManager.update(Initiator.user)
+        }
+        return getDisplayTargetSettings()
+    }
+)
+
+ipc.answerRenderer(SHOW_ON_CURRENT_DESKTOPS, async () => {
+    log.info('Request received to show the wallpaper on the current desktops')
+    WallpaperManager.showOnCurrentDesktops()
+    await WallpaperManager.update(Initiator.user)
+})
+
 ipc.answerRenderer(OPEN_WINDOWS_ICON_SETTINGS, () => {
     if (process.platform !== 'win32') {
         return
@@ -599,6 +647,8 @@ if (process.platform === 'darwin') {
         'NSWorkspaceActiveSpaceDidChangeNotification',
         async () => {
             log.debug('macOS active space changed')
+            // A request to show SpaceEye on the desktop the user was on isn't meant for this one
+            WallpaperManager.cancelDesktopRequests()
             await WallpaperManager.update(Initiator.displayChangeWatcher)
         }
     )

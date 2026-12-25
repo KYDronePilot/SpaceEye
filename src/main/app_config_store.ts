@@ -6,6 +6,12 @@ import electronLog from 'electron-log'
 import Store from 'electron-store'
 
 import { CropRegion, CUSTOM_VIEW_ID_OFFSET, CustomView } from '../shared/custom_views'
+import {
+    DisplayChoice,
+    sanitizeDisplayChoices,
+    sanitizeTargetMode,
+    WallpaperTargetMode
+} from '../shared/display_targets'
 import { sanitizeFitScale } from '../shared/wallpaper_layout'
 
 const log = electronLog.scope('app-config-store')
@@ -17,6 +23,8 @@ const AUTO_UPDATE_KEY = 'AUTO_UPDATE'
 const CUSTOM_VIEWS_KEY = 'CUSTOM_VIEWS'
 const NEXT_CUSTOM_VIEW_ID_KEY = 'NEXT_CUSTOM_VIEW_ID'
 const FULL_DISK_SCALE_KEY = 'FULL_DISK_SCALE'
+const WALLPAPER_TARGET_MODE_KEY = 'WALLPAPER_TARGET_MODE'
+const DISPLAY_CHOICES_KEY = 'DISPLAY_CHOICES'
 
 export class AppConfigStore {
     private static store = new Store()
@@ -77,6 +85,36 @@ export class AppConfigStore {
     public static set fullDiskScale(value: number) {
         log.debug('Setting full disk scale to:', value)
         AppConfigStore.store.set(FULL_DISK_SCALE_KEY, sanitizeFitScale(value))
+    }
+
+    /**
+     * Whether the wallpaper is set on every display and desktop, or only the ones the user
+     * chooses.
+     *
+     * @returns Wallpaper target mode
+     */
+    public static get wallpaperTargetMode(): WallpaperTargetMode {
+        return sanitizeTargetMode(AppConfigStore.store.get(WALLPAPER_TARGET_MODE_KEY))
+    }
+
+    public static set wallpaperTargetMode(value: WallpaperTargetMode) {
+        log.debug('Setting wallpaper target mode to:', value)
+        AppConfigStore.store.set(WALLPAPER_TARGET_MODE_KEY, value)
+    }
+
+    /**
+     * Displays the user has turned SpaceEye on or off for, including ones not connected right
+     * now.
+     *
+     * @returns Saved display choices
+     */
+    public static get displayChoices(): DisplayChoice[] {
+        return sanitizeDisplayChoices(AppConfigStore.store.get(DISPLAY_CHOICES_KEY))
+    }
+
+    public static set displayChoices(value: DisplayChoice[]) {
+        log.debug('Setting display choices to:', value)
+        AppConfigStore.store.set(DISPLAY_CHOICES_KEY, value)
     }
 
     /**
