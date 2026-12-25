@@ -44,7 +44,7 @@ jobs:
 
     steps:
       - name: Check out Git repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The release zip is fetched directly because the installer in old `electron` npm packages
       # exits without unpacking anything on current Node versions. Electron 9 has no arm64 macOS
