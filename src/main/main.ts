@@ -43,6 +43,13 @@ import { AppConfigStore } from './app_config_store'
 import { BUILD_TYPE } from './consts'
 import { cropThumbnail } from './custom_view'
 import { resolveDnsBeforeRequests } from './dns_handler'
+import {
+    ensureDefaultView,
+    finishFirstRun,
+    IS_FIRST_RUN,
+    keepWindowOpenDuringFirstRun,
+    showFirstRunWindow
+} from './first_run'
 import { SatelliteConfigStore } from './satellite_config_store'
 import { Initiator } from './update_lock'
 import { setWindowVisibility, startUpdateChecking } from './updater'
@@ -82,6 +89,8 @@ async function heartbeat() {
         log.debug('Not updating from heartbeat because screen locked')
         return
     }
+    // A new user may not have a view yet, if one couldn't be chosen for them at startup
+    await ensureDefaultView()
     await WallpaperManager.update(Initiator.heartbeatFunction)
 }
 
@@ -175,8 +184,12 @@ global.mb = menubar({
         movable: false
     },
     windowPosition,
-    preloadWindow: true
+    preloadWindow: true,
+    // The app only has a Dock icon until a new user has gone through the onboarding
+    showDockIcon: IS_FIRST_RUN
 })
+
+keepWindowOpenDuringFirstRun()
 
 /**
  * Different locations of the Windows taskbar, with respective window positions.
@@ -317,17 +330,14 @@ mb.on('ready', () => {
         })
     }
 
-    // If first run, show user the window
-    if (AppConfigStore.firstRun) {
-        mb.showWindow()
-        // If macOS, no onboarding, so first run must be reset here
-        if (process.platform === 'darwin') {
-            AppConfigStore.firstRun = false
-        }
+    // If first run, show user the window. It stays a first run until they finish the onboarding.
+    if (IS_FIRST_RUN) {
+        showFirstRunWindow().catch(error => log.error('Failed to show first run window:', error))
     }
 
-    // Run an update on start
-    WallpaperManager.update(Initiator.user)
+    // Run an update on start, first choosing a view for a new user so their desktop changes
+    // right away
+    ensureDefaultView().then(() => WallpaperManager.update(Initiator.user))
 })
 
 /**
@@ -429,8 +439,10 @@ ipc.answerRenderer<number, void>(RELOAD_VIEW, async viewId => {
     await WallpaperManager.update(Initiator.user, true)
 })
 
-ipc.answerRenderer<void, number | undefined>(GET_CURRENT_VIEW_CHANNEL, () => {
+ipc.answerRenderer<void, number | undefined>(GET_CURRENT_VIEW_CHANNEL, async () => {
     log.info('Current view request received')
+    // For a new user, this is the view chosen for them
+    await ensureDefaultView()
     return AppConfigStore.currentViewId
 })
 
@@ -525,6 +537,9 @@ ipc.answerRenderer<void, boolean>(GET_FIRST_RUN, () => {
 
 ipc.answerRenderer<boolean>(SET_FIRST_RUN, firstRun => {
     AppConfigStore.firstRun = firstRun
+    if (!firstRun) {
+        finishFirstRun()
+    }
 })
 
 ipc.answerRenderer<void, boolean>(GET_AUTO_UPDATE, () => {

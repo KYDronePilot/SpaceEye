@@ -14,7 +14,7 @@ import * as React from 'react'
 import { HashRouter, Route, RouteComponentProps } from 'react-router-dom'
 import styled, { ThemeProvider } from 'styled-components'
 
-import { GET_FIRST_RUN, SET_FIRST_RUN } from '../../shared/IpcDefinitions'
+import { GET_CURRENT_VIEW_CHANNEL, GET_FIRST_RUN, SET_FIRST_RUN } from '../../shared/IpcDefinitions'
 import { DarkTheme } from '../themes'
 import CustomViewPage from './custom_view/CustomViewPage'
 import HeaderBar from './HeaderBar'
@@ -82,6 +82,10 @@ const WindowsOnboardingDialog: React.FC<WindowsOnboardingDialogProps> = props =>
 
 export interface ImagePickerPageState {
     isOnboarding: boolean
+    /**
+     * Whether a view was set when the onboarding started
+     */
+    hasViewSet: boolean
 }
 
 class ImagePickerPage extends React.Component<RouteComponentProps, ImagePickerPageState> {
@@ -89,7 +93,8 @@ class ImagePickerPage extends React.Component<RouteComponentProps, ImagePickerPa
         super(props)
 
         this.state = {
-            isOnboarding: false
+            isOnboarding: false,
+            hasViewSet: false
         }
 
         this.finishOnboarding = this.finishOnboarding.bind(this)
@@ -99,6 +104,13 @@ class ImagePickerPage extends React.Component<RouteComponentProps, ImagePickerPa
         // Check if we need to onboard the user
         const firstRun = await ipc.callMain<void, boolean>(GET_FIRST_RUN)
         this.setState({ isOnboarding: firstRun })
+        if (firstRun) {
+            // A view is chosen for new users, which the onboarding lets them know about
+            const currentViewId = await ipc.callMain<void, number | undefined>(
+                GET_CURRENT_VIEW_CHANNEL
+            )
+            this.setState({ hasViewSet: currentViewId !== undefined })
+        }
     }
 
     finishOnboarding() {
@@ -117,7 +129,11 @@ class ImagePickerPage extends React.Component<RouteComponentProps, ImagePickerPa
                     scrollToViewId={newViewId !== null ? Number(newViewId) : undefined}
                 />
                 {/* <Toolbar /> */}
-                <OnboardingHOC show={this.state.isOnboarding} onComplete={this.finishOnboarding} />
+                <OnboardingHOC
+                    show={this.state.isOnboarding}
+                    hasViewSet={this.state.hasViewSet}
+                    onComplete={this.finishOnboarding}
+                />
             </Container>
         )
     }
