@@ -1,7 +1,18 @@
-import { Button, CircularProgress, MenuItem, TextField, Typography } from '@material-ui/core'
+import {
+    Button,
+    CircularProgress,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogContentText,
+    DialogTitle,
+    MenuItem,
+    TextField,
+    Typography
+} from '@material-ui/core'
 import { ipcRenderer as ipc } from 'electron-better-ipc'
 import * as React from 'react'
-import { Redirect } from 'react-router-dom'
+import { Redirect, useLocation } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { DownloadedThumbnailIpc, DownloadThumbnailIpcRequest } from '../../../shared'
@@ -14,14 +25,17 @@ import {
     getCenteredCropRegion,
     getImageSourceWithWidth,
     getLargestImageSource,
-    isFullDiskView
+    isFullDiskView,
+    UpdateCustomViewIpcRequest
 } from '../../../shared/custom_views'
 import {
     CREATE_CUSTOM_VIEW_CHANNEL,
+    DELETE_CUSTOM_VIEW_CHANNEL,
     DOWNLOAD_THUMBNAIL_CHANNEL,
     GET_CURRENT_VIEW_CHANNEL,
     GET_CUSTOM_VIEWS_CHANNEL,
-    GET_SATELLITE_CONFIG_CHANNEL
+    GET_SATELLITE_CONFIG_CHANNEL,
+    UPDATE_CUSTOM_VIEW_CHANNEL
 } from '../../../shared/IpcDefinitions'
 import CropFrame from './CropFrame'
 
@@ -132,9 +146,18 @@ enum LoadingState {
 /**
  * Page for creating a custom view by choosing a region of a full disk view.
  *
+ * Also used to change or delete an existing custom view, when its ID is passed
+ * as the `edit` query parameter.
+ *
  * @returns Custom view page
  */
 const CustomViewPage: React.FC = () => {
+    const editParam = new URLSearchParams(useLocation().search).get('edit')
+    const editViewId = editParam !== null ? Number(editParam) : undefined
+    const isEditing = editViewId !== undefined
+    // The custom view being edited, once it has been loaded
+    const [editedView, setEditedView] = React.useState<CustomView>()
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
     const [configState, setConfigState] = React.useState(LoadingState.loading)
     const [sources, setSources] = React.useState<FullDiskSource[]>([])
     const [sourceViewId, setSourceViewId] = React.useState<number>()
@@ -145,8 +168,8 @@ const CustomViewPage: React.FC = () => {
     // Images to show in the crop frame, by the ID of the view they're for
     const [previewImages, setPreviewImages] = React.useState<{ [viewId: number]: string }>({})
     const [failedPreviews, setFailedPreviews] = React.useState<{ [viewId: number]: boolean }>({})
-    const [isCreating, setIsCreating] = React.useState(false)
-    const [createFailed, setCreateFailed] = React.useState(false)
+    const [isSaving, setIsSaving] = React.useState(false)
+    const [saveFailed, setSaveFailed] = React.useState(false)
     const [redirectPath, setRedirectPath] = React.useState<string>()
     const isMounted = React.useRef(true)
 
@@ -157,7 +180,8 @@ const CustomViewPage: React.FC = () => {
         []
     )
 
-    // Load the views that can be cropped, starting with the one the current view is from
+    // Load the views that can be cropped, starting with the one the view being edited (or
+    // otherwise the current view) is from
     React.useEffect(() => {
         /**
          * Load the satellite config and select an initial full disk view.
@@ -176,9 +200,22 @@ const CustomViewPage: React.FC = () => {
                 setConfigState(LoadingState.failed)
                 return
             }
+            let editing: CustomView | undefined
+            if (editViewId !== undefined) {
+                editing = customViews.find(view => view.id === editViewId)
+                // Nothing to edit: the view has been deleted
+                if (editing === undefined) {
+                    setRedirectPath('/')
+                    return
+                }
+                setEditedView(editing)
+                setCrop(editing.crop)
+            }
             // If the current view is a custom view, use the view it was cropped from
             const currentConfigViewId =
-                customViews.find(view => view.id === currentViewId)?.sourceViewId ?? currentViewId
+                editing?.sourceViewId ??
+                customViews.find(view => view.id === currentViewId)?.sourceViewId ??
+                currentViewId
             const currentSource = fullDiskSources.find(source =>
                 source.satellite.views.some(view => view.id === currentConfigViewId)
             )
@@ -187,7 +224,7 @@ const CustomViewPage: React.FC = () => {
             setConfigState(LoadingState.loaded)
         }
         load()
-    }, [])
+    }, [editViewId])
 
     const selectedSource = sources.find(source => source.view.id === sourceViewId)
     const selectedView = selectedSource?.view
@@ -220,27 +257,49 @@ const CustomViewPage: React.FC = () => {
     }, [selectedView, previewImage, loadPreviewImage])
 
     /**
-     * Create the custom view, then go back to the thumbnails with it selected.
+     * Create the custom view (or save the changes to the one being edited), then
+     * go back to the thumbnails and show it there.
      */
     const onConfirm = async () => {
-        if (sourceViewId === undefined) {
+        if (sourceViewId === undefined || (isEditing && editedView === undefined)) {
             return
         }
-        setIsCreating(true)
-        setCreateFailed(false)
-        const customView = await ipc.callMain<CreateCustomViewIpcRequest, CustomView | undefined>(
-            CREATE_CUSTOM_VIEW_CHANNEL,
-            { sourceViewId, crop }
-        )
+        setIsSaving(true)
+        setSaveFailed(false)
+        const customView =
+            editedView !== undefined
+                ? await ipc.callMain<UpdateCustomViewIpcRequest, CustomView | undefined>(
+                      UPDATE_CUSTOM_VIEW_CHANNEL,
+                      { viewId: editedView.id, sourceViewId, crop }
+                  )
+                : await ipc.callMain<CreateCustomViewIpcRequest, CustomView | undefined>(
+                      CREATE_CUSTOM_VIEW_CHANNEL,
+                      { sourceViewId, crop }
+                  )
         if (!isMounted.current) {
             return
         }
         if (customView === undefined) {
-            setIsCreating(false)
-            setCreateFailed(true)
+            setIsSaving(false)
+            setSaveFailed(true)
             return
         }
         setRedirectPath(`/?newView=${customView.id}`)
+    }
+
+    /**
+     * Delete the custom view being edited, then go back to the thumbnails.
+     */
+    const onDelete = async () => {
+        if (editedView === undefined) {
+            return
+        }
+        setIsDeleteDialogOpen(false)
+        setIsSaving(true)
+        await ipc.callMain<number, boolean>(DELETE_CUSTOM_VIEW_CHANNEL, editedView.id)
+        if (isMounted.current) {
+            setRedirectPath('/')
+        }
     }
 
     if (redirectPath !== undefined) {
@@ -257,7 +316,9 @@ const CustomViewPage: React.FC = () => {
 
     return (
         <PageContainer>
-            <Typography variant="h6">Choose your custom view</Typography>
+            <Typography variant="h6">
+                {isEditing ? 'Edit your custom view' : 'Choose your custom view'}
+            </Typography>
             {configState === LoadingState.loaded && (
                 <SatelliteSelectContainer>
                     <TextField
@@ -319,22 +380,57 @@ const CustomViewPage: React.FC = () => {
                 </Typography>
             )}
             <Spacer />
-            {createFailed && (
+            {saveFailed && (
                 <Typography variant="caption" color="error" style={{ marginBottom: 6 }}>
-                    Unable to create the custom view. Please try again.
+                    Unable to {isEditing ? 'save' : 'create'} the custom view. Please try again.
                 </Typography>
             )}
             <ButtonRow>
-                <Button onClick={() => setRedirectPath('/')}>Cancel</Button>
+                {editedView !== undefined && (
+                    <Button
+                        color="secondary"
+                        disabled={isSaving}
+                        onClick={() => setIsDeleteDialogOpen(true)}
+                    >
+                        Delete
+                    </Button>
+                )}
+                <Button
+                    onClick={() =>
+                        // Back to the view that was being edited, if any
+                        setRedirectPath(editViewId !== undefined ? `/?newView=${editViewId}` : '/')
+                    }
+                >
+                    Cancel
+                </Button>
                 <Button
                     variant="contained"
                     color="primary"
-                    disabled={previewImage === undefined || isCreating}
+                    disabled={
+                        previewImage === undefined ||
+                        isSaving ||
+                        (isEditing && editedView === undefined)
+                    }
                     onClick={onConfirm}
                 >
-                    Confirm New View
+                    {isEditing ? 'Save Changes' : 'Confirm New View'}
                 </Button>
             </ButtonRow>
+            <Dialog open={isDeleteDialogOpen} onClose={() => setIsDeleteDialogOpen(false)}>
+                <DialogTitle>Delete {editedView?.name}?</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        If this view is on your desktop, the wallpaper will go back to the Full Disk
+                        view from the same satellite.
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setIsDeleteDialogOpen(false)}>Cancel</Button>
+                    <Button color="secondary" onClick={onDelete}>
+                        Delete
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </PageContainer>
     )
 }

@@ -16,7 +16,8 @@ import {
     CreateCustomViewIpcRequest,
     CustomView,
     isFullDiskView,
-    sanitizeCropRegion
+    sanitizeCropRegion,
+    UpdateCustomViewIpcRequest
 } from '../shared/custom_views'
 import {
     DisplayTargetSettings,
@@ -26,6 +27,7 @@ import {
 } from '../shared/display_targets'
 import {
     CREATE_CUSTOM_VIEW_CHANNEL,
+    DELETE_CUSTOM_VIEW_CHANNEL,
     DOWNLOAD_THUMBNAIL_CHANNEL,
     GET_AUTO_UPDATE,
     GET_CURRENT_VIEW_CHANNEL,
@@ -47,6 +49,7 @@ import {
     SET_WALLPAPER_CHANNEL,
     SET_WALLPAPER_TARGET_MODE,
     SHOW_ON_CURRENT_DESKTOPS,
+    UPDATE_CUSTOM_VIEW_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../shared/IpcDefinitions'
 import { AppConfigStore } from './app_config_store'
@@ -468,19 +471,28 @@ ipc.answerRenderer<void, CustomView[]>(GET_CUSTOM_VIEWS_CHANNEL, () => {
     return AppConfigStore.customViews
 })
 
+/**
+ * Check whether a custom view can be cropped from a view. Only full disk views
+ * can be cropped.
+ *
+ * @param sourceViewId - ID of the view to crop
+ * @returns Whether the view is a full disk view in the satellite config
+ */
+async function isCustomViewSource(sourceViewId: number): Promise<boolean> {
+    try {
+        const sourceView = await SatelliteConfigStore.Instance.getViewById(sourceViewId)
+        return sourceView !== undefined && isFullDiskView(sourceView)
+    } catch (error) {
+        log.error('Failed to get satellite config to check the source of a custom view:', error)
+        return false
+    }
+}
+
 ipc.answerRenderer<CreateCustomViewIpcRequest, CustomView | undefined>(
     CREATE_CUSTOM_VIEW_CHANNEL,
     async request => {
         log.info('Create custom view request received for view:', request.sourceViewId)
-        // Custom views can only be created from full disk views
-        let sourceView
-        try {
-            sourceView = await SatelliteConfigStore.Instance.getViewById(request.sourceViewId)
-        } catch (error) {
-            log.error('Failed to get satellite config to create custom view:', error)
-            return undefined
-        }
-        if (sourceView === undefined || !isFullDiskView(sourceView)) {
+        if (!(await isCustomViewSource(request.sourceViewId))) {
             log.error('Unable to create custom view; not a full disk view:', request.sourceViewId)
             return undefined
         }
@@ -496,6 +508,50 @@ ipc.answerRenderer<CreateCustomViewIpcRequest, CustomView | undefined>(
         return customView
     }
 )
+
+ipc.answerRenderer<UpdateCustomViewIpcRequest, CustomView | undefined>(
+    UPDATE_CUSTOM_VIEW_CHANNEL,
+    async request => {
+        log.info('Update custom view request received for view:', request.viewId)
+        if (!(await isCustomViewSource(request.sourceViewId))) {
+            log.error('Unable to change custom view; not a full disk view:', request.sourceViewId)
+            return undefined
+        }
+        const isCurrentView = AppConfigStore.currentViewId === request.viewId
+        const customView = AppConfigStore.updateCustomView(
+            request.viewId,
+            request.sourceViewId,
+            sanitizeCropRegion(request.crop)
+        )
+        if (customView === undefined) {
+            log.error('Unable to change custom view; no such view:', request.viewId)
+            return undefined
+        }
+        // If the view is the one being shown, show what it has become. A view that isn't being
+        // shown is changed without touching the wallpaper.
+        if (isCurrentView) {
+            AppConfigStore.currentViewId = customView.id
+            WallpaperManager.update(Initiator.user)
+        }
+        return customView
+    }
+)
+
+ipc.answerRenderer<number, boolean>(DELETE_CUSTOM_VIEW_CHANNEL, viewId => {
+    log.info('Delete custom view request received for view:', viewId)
+    const isCurrentView = AppConfigStore.currentViewId === viewId
+    const customView = AppConfigStore.removeCustomView(viewId)
+    if (customView === undefined) {
+        log.error('Unable to delete custom view; no such view:', viewId)
+        return false
+    }
+    // If the view was the one being shown, go back to the full disk view it was cropped from
+    if (isCurrentView) {
+        AppConfigStore.currentViewId = customView.sourceViewId
+        WallpaperManager.update(Initiator.user)
+    }
+    return true
+})
 
 ipc.answerRenderer<DownloadThumbnailIpcRequest, DownloadedThumbnailIpc>(
     DOWNLOAD_THUMBNAIL_CHANNEL,

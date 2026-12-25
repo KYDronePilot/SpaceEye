@@ -49,6 +49,11 @@ export interface ThumbnailManagerProps {
      * ID of a view to scroll to once the thumbnails are loaded
      */
     scrollToViewId?: number
+
+    /**
+     * Called when the user asks to change or delete a custom view
+     */
+    onEditCustomView: (viewId: number) => void
 }
 
 export interface ThumbnailManagerState {
@@ -234,6 +239,11 @@ export default class ThumbnailManager extends React.Component<
                         description={image.description}
                         updateInterval={image.updateInterval}
                         crop={image.crop}
+                        onEdit={
+                            image.crop !== undefined
+                                ? () => this.props.onEditCustomView(image.viewId)
+                                : undefined
+                        }
                         isSelected={(id: number) => id === this.state.selectedId}
                         onClick={(id: number) => this.onSelectImage(id)}
                         onReloadView={() => this.onReloadView()}

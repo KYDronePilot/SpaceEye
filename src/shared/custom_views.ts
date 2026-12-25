@@ -44,6 +44,15 @@ export interface CreateCustomViewIpcRequest {
     crop: CropRegion
 }
 
+export interface UpdateCustomViewIpcRequest {
+    /**
+     * ID of the custom view to change
+     */
+    viewId: number
+    sourceViewId: number
+    crop: CropRegion
+}
+
 /**
  * Custom view IDs start here so they can never collide with the IDs of views
  * (or images) in the satellite config.
@@ -63,6 +72,36 @@ export const MIN_CROP_SIZE = 0.1
  */
 export function isCustomViewId(viewId: number): boolean {
     return viewId >= CUSTOM_VIEW_ID_OFFSET
+}
+
+/**
+ * Get the ID to give a custom view that is being created or changed.
+ *
+ * IDs are never reused, not even by a view whose region changes, so images
+ * cropped for one region can't be mistaken for those of another.
+ *
+ * @param customViews - Custom views that exist
+ * @param nextId - Lowest ID never given out so far, if known
+ * @returns ID no custom view has had before
+ */
+export function getNextCustomViewId(customViews: CustomView[], nextId = 0): number {
+    return Math.max(CUSTOM_VIEW_ID_OFFSET, nextId, ...customViews.map(view => view.id + 1))
+}
+
+/**
+ * Get the name to give a new custom view: "Custom" followed by the lowest
+ * number that isn't taken.
+ *
+ * @param customViews - Custom views that exist
+ * @returns Name no existing custom view has
+ */
+export function getNewCustomViewName(customViews: CustomView[]): string {
+    const names = new Set(customViews.map(view => view.name))
+    let number = 1
+    while (names.has(`Custom ${number}`)) {
+        number += 1
+    }
+    return `Custom ${number}`
 }
 
 /**

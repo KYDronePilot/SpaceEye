@@ -2,10 +2,13 @@ import { ImageSource, SatelliteView } from './config_types'
 import {
     cropRegionToPixels,
     CUSTOM_VIEW_ID_OFFSET,
+    CustomView,
     dragCropRegion,
     getCenteredCropRegion,
     getImageSourceWithWidth,
     getLargestImageSource,
+    getNewCustomViewName,
+    getNextCustomViewId,
     isCustomViewId,
     isFullDiskView,
     MIN_CROP_SIZE,
@@ -54,6 +57,61 @@ describe('custom view helpers', () => {
         expect(getImageSourceWithWidth(view, 800).dimensions[0]).toBe(1440)
         expect(getImageSourceWithWidth(view, 1440).dimensions[0]).toBe(1440)
         expect(getImageSourceWithWidth(view, 9000).dimensions[0]).toBe(4320)
+    })
+})
+
+describe('custom view IDs and names', () => {
+    /**
+     * Make a custom view.
+     *
+     * @param id - ID of the view
+     * @param name - Name of the view
+     * @returns Custom view
+     */
+    function makeCustomView(id: number, name: string): CustomView {
+        return { id, name, sourceViewId: 0, crop: { x: 0, y: 0, width: 1, height: 1 } }
+    }
+
+    it('starts IDs at the custom view offset', () => {
+        expect(getNextCustomViewId([])).toBe(CUSTOM_VIEW_ID_OFFSET)
+        expect(getNextCustomViewId([], undefined)).toBe(CUSTOM_VIEW_ID_OFFSET)
+    })
+
+    it('gives out an ID above every existing view', () => {
+        const views = [
+            makeCustomView(CUSTOM_VIEW_ID_OFFSET + 4, 'Custom 1'),
+            makeCustomView(CUSTOM_VIEW_ID_OFFSET + 2, 'Custom 2')
+        ]
+        expect(getNextCustomViewId(views)).toBe(CUSTOM_VIEW_ID_OFFSET + 5)
+    })
+
+    it('never reuses the ID of a view that was deleted or changed', () => {
+        // Views 0 to 6 have existed, but only view 2 is left
+        const views = [makeCustomView(CUSTOM_VIEW_ID_OFFSET + 2, 'Custom 1')]
+        expect(getNextCustomViewId(views, CUSTOM_VIEW_ID_OFFSET + 7)).toBe(
+            CUSTOM_VIEW_ID_OFFSET + 7
+        )
+        expect(getNextCustomViewId([], CUSTOM_VIEW_ID_OFFSET + 7)).toBe(CUSTOM_VIEW_ID_OFFSET + 7)
+    })
+
+    it('names the first view "Custom 1"', () => {
+        expect(getNewCustomViewName([])).toBe('Custom 1')
+    })
+
+    it('names a view after the lowest number not taken', () => {
+        const views = [
+            makeCustomView(CUSTOM_VIEW_ID_OFFSET, 'Custom 1'),
+            makeCustomView(CUSTOM_VIEW_ID_OFFSET + 1, 'Custom 2')
+        ]
+        expect(getNewCustomViewName(views)).toBe('Custom 3')
+        // Once the first view is deleted, its name is free again
+        expect(getNewCustomViewName(views.slice(1))).toBe('Custom 1')
+    })
+
+    it('goes by the names, not the IDs', () => {
+        // A view keeps its name but gets a new ID when its region is changed
+        const views = [makeCustomView(CUSTOM_VIEW_ID_OFFSET + 9, 'Custom 1')]
+        expect(getNewCustomViewName(views)).toBe('Custom 2')
     })
 })
 

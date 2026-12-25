@@ -5,7 +5,12 @@
 import electronLog from 'electron-log'
 import Store from 'electron-store'
 
-import { CropRegion, CUSTOM_VIEW_ID_OFFSET, CustomView } from '../shared/custom_views'
+import {
+    CropRegion,
+    CustomView,
+    getNewCustomViewName,
+    getNextCustomViewId
+} from '../shared/custom_views'
 import {
     DisplayChoice,
     sanitizeDisplayChoices,
@@ -145,21 +150,85 @@ export class AppConfigStore {
      */
     public static addCustomView(sourceViewId: number, crop: CropRegion): CustomView {
         const { customViews } = AppConfigStore
-        // IDs are never reused, so images cropped for an old view can't be mistaken for a new one
-        const id = Math.max(
-            CUSTOM_VIEW_ID_OFFSET,
-            (AppConfigStore.store.get(NEXT_CUSTOM_VIEW_ID_KEY) as number | undefined) ?? 0,
-            ...customViews.map(view => view.id + 1)
-        )
         const customView: CustomView = {
-            id,
-            name: `Custom ${id - CUSTOM_VIEW_ID_OFFSET + 1}`,
+            id: AppConfigStore.takeCustomViewId(),
+            name: getNewCustomViewName(customViews),
             sourceViewId,
             crop
         }
         log.debug('Adding custom view:', customView)
         AppConfigStore.store.set(CUSTOM_VIEWS_KEY, [...customViews, customView])
-        AppConfigStore.store.set(NEXT_CUSTOM_VIEW_ID_KEY, id + 1)
         return customView
+    }
+
+    /**
+     * Change what a custom view shows.
+     *
+     * The view keeps its name and its place among the custom views, but gets a
+     * new ID: images are stored by view ID, so this keeps the ones cropped for
+     * the old region from being used for the new one.
+     *
+     * @param viewId - ID of the custom view to change
+     * @param sourceViewId - ID of the full disk view to crop
+     * @param crop - Region of the full disk view to crop to
+     * @returns The changed custom view (with its new ID), if the view exists
+     */
+    public static updateCustomView(
+        viewId: number,
+        sourceViewId: number,
+        crop: CropRegion
+    ): CustomView | undefined {
+        const { customViews } = AppConfigStore
+        const existing = customViews.find(view => view.id === viewId)
+        if (existing === undefined) {
+            return undefined
+        }
+        const customView: CustomView = {
+            id: AppConfigStore.takeCustomViewId(),
+            name: existing.name,
+            sourceViewId,
+            crop
+        }
+        log.debug(`Changing custom view ${viewId} to:`, customView)
+        AppConfigStore.store.set(
+            CUSTOM_VIEWS_KEY,
+            customViews.map(view => (view.id === viewId ? customView : view))
+        )
+        return customView
+    }
+
+    /**
+     * Delete a custom view.
+     *
+     * @param viewId - ID of the custom view to delete
+     * @returns The deleted custom view, if the view existed
+     */
+    public static removeCustomView(viewId: number): CustomView | undefined {
+        const { customViews } = AppConfigStore
+        const existing = customViews.find(view => view.id === viewId)
+        if (existing === undefined) {
+            return undefined
+        }
+        log.debug('Deleting custom view:', existing)
+        AppConfigStore.store.set(
+            CUSTOM_VIEWS_KEY,
+            customViews.filter(view => view.id !== viewId)
+        )
+        return existing
+    }
+
+    /**
+     * Get an ID for a custom view that is being created or changed, and make
+     * sure it is never given out again.
+     *
+     * @returns ID no custom view has had before
+     */
+    private static takeCustomViewId(): number {
+        const id = getNextCustomViewId(
+            AppConfigStore.customViews,
+            AppConfigStore.store.get(NEXT_CUSTOM_VIEW_ID_KEY) as number | undefined
+        )
+        AppConfigStore.store.set(NEXT_CUSTOM_VIEW_ID_KEY, id + 1)
+        return id
     }
 }

@@ -127,6 +127,9 @@ class ImagePickerPage extends React.Component<RouteComponentProps, ImagePickerPa
                 <HeaderBar />
                 <ThumbnailManager
                     scrollToViewId={newViewId !== null ? Number(newViewId) : undefined}
+                    onEditCustomView={viewId =>
+                        this.props.history.push(`/custom-view?edit=${viewId}`)
+                    }
                 />
                 {/* <Toolbar /> */}
                 <OnboardingHOC

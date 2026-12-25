@@ -16,6 +16,7 @@ import {
     VIEW_DOWNLOAD_PROGRESS,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../../shared/IpcDefinitions'
+import EditButton from './EditButton'
 import ReloadButton from './ReloadButton'
 import StatusIconAndDialog from './StatusIcon'
 
@@ -74,11 +75,13 @@ export const ImageContainerBackground = styled.div<IsSelectedStyleProps>`
     box-shadow: ${props => (props.isSelected ? '0 3px 20px rgba(0, 0, 0, 0.5)' : 'none')};
     transition: box-shadow var(--transition-time), background-color var(--transition-time);
     cursor: ${props => (props.isSelected ? 'default' : 'pointer')};
-    // Hide reload icon when not hovering
-    #reload-icon {
+    // Hide the reload and edit icons when not hovering
+    #reload-icon,
+    #edit-icon {
         display: none;
     }
-    &:hover #reload-icon {
+    &:hover #reload-icon,
+    &:hover #edit-icon {
         display: block;
     }
 `
@@ -197,6 +200,11 @@ interface ThumbnailProps {
     isSelected: (id: number) => boolean
     onClick: (id: number) => void
     onReloadView: () => void
+    /**
+     * Called when the user asks to change or delete the view (given for custom
+     * views only)
+     */
+    onEdit?: () => void
 }
 
 interface ThumbnailState {
@@ -346,7 +354,7 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
     }
 
     public render(): React.ReactNode {
-        const { id, name, description, isSelected, onClick, onReloadView } = this.props
+        const { id, name, description, isSelected, onClick, onReloadView, onEdit } = this.props
         const isSelectedValue = isSelected(id)
 
         return (
@@ -373,6 +381,7 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                                 }
                             }}
                         />
+                        {onEdit !== undefined && <EditButton onClick={onEdit} />}
                         <ImageSwitcher
                             src={this.state.b64Image ?? ''}
                             loadingState={this.state.loadingState}
