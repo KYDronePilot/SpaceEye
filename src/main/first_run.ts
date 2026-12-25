@@ -7,10 +7,11 @@
  * nothing happened at all. So until the user has gone through the onboarding:
  *
  * - A view is chosen for them, so their desktop changes right away.
- * - The window acts like a normal one. It opens in the middle of the screen,
- *   stays open when something else is clicked, and (on macOS) has a Dock icon.
+ * - The window opens by itself, in its usual place next to the tray icon, and
+ *   stays open when something else is clicked.
+ * - On macOS, the app has a Dock icon.
  */
-import { app, screen } from 'electron'
+import { app } from 'electron'
 import electronLog from 'electron-log'
 
 import { chooseDefaultView, getStandardUtcOffsetMinutes } from '../shared/default_view'
@@ -24,6 +25,12 @@ const log = electronLog.scope('first-run')
  * never finished), as of when the app started.
  */
 export const IS_FIRST_RUN = AppConfigStore.firstRun
+
+/**
+ * How long the window is still kept open after the Dock icon is removed, in
+ * milliseconds.
+ */
+const DOCK_ICON_REMOVAL_TIME = 500
 
 // Whether the window is being kept open, rather than hidden when it loses focus
 let isWindowKeptOpen = false
@@ -110,16 +117,12 @@ function focusWindow(): void {
 }
 
 /**
- * Show the window as a normal app window, for the first run.
+ * Show the window without waiting for the tray icon to be clicked, for the
+ * first run. It opens where it always does, next to the tray icon.
  *
  * Must be called once the menubar is ready.
  */
 export async function showFirstRunWindow(): Promise<void> {
-    // Open in the middle of the main display, instead of next to the tray icon
-    const windowOptions = mb.getOption('browserWindow')
-    const { workArea } = screen.getPrimaryDisplay()
-    windowOptions.x = Math.round(workArea.x + (workArea.width - (windowOptions.width ?? 0)) / 2)
-    windowOptions.y = Math.round(workArea.y + (workArea.height - (windowOptions.height ?? 0)) / 2)
     // With the window kept open, clicking the tray icon should bring it to the front
     mb.tray.on('click', () => {
         if (isWindowKeptOpen) {
@@ -142,16 +145,22 @@ export function finishFirstRun(): void {
         return
     }
     log.info('Onboarding finished')
-    isWindowKeptOpen = false
-    // From now on, the window opens next to the tray icon
-    const windowOptions = mb.getOption('browserWindow')
-    delete windowOptions.x
-    delete windowOptions.y
-    // The window stays where it is until the user clicks away from it. Removing the Dock icon
-    // any earlier would take the focus away from the window, hiding it.
-    mb.once('after-hide', () => {
-        if (app.dock !== undefined) {
-            app.dock.hide()
+    const stopKeepingWindowOpen = () => {
+        isWindowKeptOpen = false
+    }
+    if (app.dock === undefined || !app.dock.isVisible()) {
+        stopKeepingWindowOpen()
+        return
+    }
+    app.dock.hide()
+    // Removing the Dock icon can make macOS take the focus away from the app, which would hide
+    // the window. Keep it open while that settles, and give it the focus back if it was lost.
+    setTimeout(() => {
+        if (mb.window !== undefined && mb.window.isVisible() && !mb.window.isFocused()) {
+            focusWindow()
+            setTimeout(stopKeepingWindowOpen, DOCK_ICON_REMOVAL_TIME)
+        } else {
+            stopKeepingWindowOpen()
         }
-    })
+    }, DOCK_ICON_REMOVAL_TIME)
 }
