@@ -70,8 +70,10 @@ describe('getWindowHeight', () => {
     })
 
     it('leaves a margin on a screen that is too short', () => {
-        expect(getWindowHeight(720)).toBe(720 - 2 * WINDOW_SCREEN_MARGIN)
-        expect(getWindowHeight(700.6)).toBe(700 - 2 * WINDOW_SCREEN_MARGIN)
+        const workAreaHeight = WINDOW_HEIGHT - 20
+        const expected = workAreaHeight - 2 * WINDOW_SCREEN_MARGIN
+        expect(getWindowHeight(workAreaHeight)).toBe(expected)
+        expect(getWindowHeight(workAreaHeight + 0.6)).toBe(expected)
     })
 
     it('never goes below the smallest height', () => {

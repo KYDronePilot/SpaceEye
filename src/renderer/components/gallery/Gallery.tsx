@@ -32,7 +32,7 @@ import StatusBar from './StatusBar'
 import { useViewDownload } from './useViewDownload'
 
 // Width in pixels a custom view's thumbnail should have after cropping (2x its displayed width)
-const CUSTOM_THUMBNAIL_WIDTH = 400
+const CUSTOM_THUMBNAIL_WIDTH = 420
 
 // Don't download images much wider than this just to crop a thumbnail out of them
 const CUSTOM_THUMBNAIL_MAX_SOURCE_WIDTH = 2500
