@@ -5,7 +5,7 @@
 import * as React from 'react'
 import styled, { css } from 'styled-components'
 
-import { bySkin, SKIN } from '../../skin'
+import { byScheme, bySkin, ink, SKIN_NAME } from '../../skin'
 import { IconButton } from './controls'
 import { ArrowLeftIcon, ChevronLeftIcon } from './icons'
 
@@ -74,7 +74,7 @@ export const PageHeader: React.FC<PageHeaderProps> = props => {
     return (
         <HeaderBar>
             <IconButton aria-label={backLabel} title={backLabel} onClick={onBack}>
-                {SKIN.name === 'mac' ? <ChevronLeftIcon /> : <ArrowLeftIcon />}
+                {SKIN_NAME === 'mac' ? <ChevronLeftIcon /> : <ArrowLeftIcon />}
             </IconButton>
             <HeaderTitle>{title}</HeaderTitle>
             {children}
@@ -99,7 +99,7 @@ export const PageBody = styled.div`
     &::-webkit-scrollbar-thumb {
         border: 2px solid transparent;
         border-radius: 5px;
-        background: rgba(255, 255, 255, 0.28);
+        background: ${ink(0.28)};
         background-clip: content-box;
     }
 `
@@ -114,7 +114,10 @@ export const SectionLabel = styled.h2`
     ${bySkin({
         mac: css`
             padding: 14px 30px 6px;
-            color: rgba(235, 235, 245, 0.6);
+            color: ${byScheme({
+                dark: 'rgba(235, 235, 245, 0.6)',
+                light: 'rgba(60, 60, 67, 0.72)'
+            })};
             font-size: 12px;
             line-height: 16px;
         `,
@@ -137,14 +140,20 @@ export const Group = styled.div`
         mac: css`
             margin: 0 16px;
             border-radius: 14px;
-            background: rgba(255, 255, 255, 0.07);
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+            background: ${byScheme({
+                dark: 'rgba(255, 255, 255, 0.07)',
+                light: 'rgba(255, 255, 255, 0.55)'
+            })};
+            box-shadow: inset 0 0 0 1px ${ink(0.05, 0.06)};
         `,
         windows: css`
             margin: 0 16px 4px;
             border-radius: 4px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: ${byScheme({
+                dark: 'rgba(255, 255, 255, 0.05)',
+                light: 'rgba(255, 255, 255, 0.7)'
+            })};
+            border: 1px solid ${ink(0.08, 0.06)};
         `
     })}
 `
@@ -171,7 +180,7 @@ export const Row = styled.div`
                 left: 14px;
                 right: 0;
                 height: 1px;
-                background: rgba(255, 255, 255, 0.09);
+                background: ${ink(0.09)};
             }
         `,
         windows: css`
@@ -180,7 +189,7 @@ export const Row = styled.div`
             padding: 10px 16px;
 
             & + & {
-                border-top: 1px solid rgba(255, 255, 255, 0.08);
+                border-top: 1px solid ${ink(0.08, 0.06)};
             }
         `
     })}
@@ -215,7 +224,10 @@ export const RowValue = styled.span`
  */
 export const Footnote = styled.p`
     margin: 0;
-    color: ${bySkin({ mac: 'rgba(235, 235, 245, 0.56)', windows: 'rgba(255, 255, 255, 0.66)' })};
+    color: ${bySkin({
+        mac: byScheme({ dark: 'rgba(235, 235, 245, 0.56)', light: 'rgba(60, 60, 67, 0.7)' }),
+        windows: ink(0.66, 0.62)
+    })};
 
     ${bySkin({
         mac: css`
@@ -230,6 +242,14 @@ export const Footnote = styled.p`
         `
     })}
 `
+
+/**
+ * Fill of the part of a switch or slider that is not on, on the macOS look.
+ */
+const TRACK_FILL = byScheme({
+    dark: 'rgba(120, 120, 128, 0.42)',
+    light: 'rgba(120, 120, 128, 0.3)'
+})
 
 const SwitchLabel = styled.label`
     display: inline-flex;
@@ -266,10 +286,7 @@ const SwitchTrack = styled.span<{ isOn: boolean; isDisabled: boolean }>`
     }
 
     &:focus-within {
-        outline: ${bySkin({
-            mac: '3px solid rgba(10, 132, 255, 0.7)',
-            windows: '2px solid #ffffff'
-        })};
+        outline: ${props => props.theme.skin.focusRing};
         outline-offset: 2px;
     }
 
@@ -278,8 +295,7 @@ const SwitchTrack = styled.span<{ isOn: boolean; isDisabled: boolean }>`
             width: 38px;
             height: 22px;
             border-radius: 11px;
-            background: ${props =>
-                props.isOn ? props.theme.skin.accent : 'rgba(120, 120, 128, 0.42)'};
+            background: ${props => (props.isOn ? props.theme.skin.accent : TRACK_FILL)};
 
             &::after {
                 top: 2px;
@@ -295,8 +311,7 @@ const SwitchTrack = styled.span<{ isOn: boolean; isDisabled: boolean }>`
             width: 40px;
             height: 20px;
             border-radius: 10px;
-            border: 1px solid
-                ${props => (props.isOn ? props.theme.skin.accent : 'rgba(255, 255, 255, 0.6)')};
+            border: 1px solid ${props => (props.isOn ? props.theme.skin.accent : ink(0.6))};
             background: ${props => (props.isOn ? props.theme.skin.accent : 'transparent')};
 
             &::after {
@@ -305,7 +320,7 @@ const SwitchTrack = styled.span<{ isOn: boolean; isDisabled: boolean }>`
                 width: 12px;
                 height: 12px;
                 border-radius: 6px;
-                background: ${props => (props.isOn ? '#000000' : 'rgba(255, 255, 255, 0.8)')};
+                background: ${props => (props.isOn ? props.theme.skin.onAccent : ink(0.8, 0.62))};
             }
         `
     })}
@@ -332,7 +347,7 @@ export const Switch: React.FC<SwitchProps> = props => {
     const { isChecked, onChange, label, isDisabled = false } = props
     return (
         <SwitchLabel>
-            {SKIN.name === 'windows' && <span aria-hidden="true">{isChecked ? 'On' : 'Off'}</span>}
+            {SKIN_NAME === 'windows' && <span aria-hidden="true">{isChecked ? 'On' : 'Off'}</span>}
             <SwitchTrack isOn={isChecked} isDisabled={isDisabled}>
                 <SwitchInput
                     checked={isChecked}
@@ -370,8 +385,7 @@ const SliderInput = styled.input.attrs({ type: 'range' })<SliderInputProps>`
         background: linear-gradient(
             90deg,
             ${props => props.theme.skin.accent} ${props => props.fraction}%,
-            ${bySkin({ mac: 'rgba(120, 120, 128, 0.42)', windows: 'rgba(255, 255, 255, 0.55)' })}
-                ${props => props.fraction}%
+            ${bySkin({ mac: TRACK_FILL, windows: ink(0.55, 0.45) })} ${props => props.fraction}%
         );
     }
 
@@ -390,20 +404,17 @@ const SliderInput = styled.input.attrs({ type: 'range' })<SliderInputProps>`
             windows: css`
                 width: 20px;
                 border-radius: 10px;
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                border: 1px solid ${ink(0.12)};
                 background: radial-gradient(
                     ${props => props.theme.skin.accent} 0 5px,
-                    #454545 5.6px
+                    ${byScheme({ dark: '#454545', light: '#ffffff' })} 5.6px
                 );
             `
         })}
     }
 
     &:focus-visible::-webkit-slider-thumb {
-        outline: ${bySkin({
-            mac: '3px solid rgba(10, 132, 255, 0.7)',
-            windows: '2px solid #ffffff'
-        })};
+        outline: ${props => props.theme.skin.focusRing};
         outline-offset: 1px;
     }
 `

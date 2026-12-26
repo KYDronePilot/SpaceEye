@@ -33,17 +33,54 @@ export const WINDOW_MATERIAL = getWindowMaterial(process.platform, os.release())
 const CLEAR_BACKGROUND_COLOR = '#00000000'
 
 /**
- * Background of the window where there is no material.
+ * Background of the window where there is no material, while the system has
+ * its dark appearance and while it has its light one.
  */
-const SOLID_BACKGROUND_COLOR = '#202020'
+const SOLID_BACKGROUND_COLORS = { dark: '#202020', light: '#f3f3f3' }
 
 /**
- * Give everything the system draws for the app (the material behind the
- * window above all) its dark appearance, whatever the system is set to. The
- * app only has a dark look.
+ * Get the background of the window where there is no material.
+ *
+ * @returns Color for the appearance the system has now
  */
-export function useDarkAppearance(): void {
-    nativeTheme.themeSource = 'dark'
+function getSolidBackgroundColor(): string {
+    return nativeTheme.shouldUseDarkColors
+        ? SOLID_BACKGROUND_COLORS.dark
+        : SOLID_BACKGROUND_COLORS.light
+}
+
+/**
+ * Have the app take the appearance of the system, light or dark: the material
+ * behind the window, and the page drawn on it.
+ *
+ * Set `SPACE_EYE_SCHEME` to `light` or `dark` to try out one of the two,
+ * whatever the system is set to.
+ */
+export function followSystemAppearance(): void {
+    const scheme = process.env.SPACE_EYE_SCHEME
+    if (scheme === 'light' || scheme === 'dark') {
+        log.info('Appearance set by SPACE_EYE_SCHEME:', scheme)
+        nativeTheme.themeSource = scheme
+    }
+}
+
+/**
+ * Keep the background of the window in step with the appearance of the
+ * system, where the window has a color of its own rather than a material.
+ *
+ * @param window - App window
+ */
+export function followSystemBackground(window: BrowserWindow): void {
+    if (WINDOW_MATERIAL !== 'solid') {
+        return
+    }
+    const update = () => {
+        if (!window.isDestroyed()) {
+            window.setBackgroundColor(getSolidBackgroundColor())
+        }
+    }
+    nativeTheme.on('updated', update)
+    window.once('closed', () => nativeTheme.removeListener('updated', update))
 }
 
 /**
@@ -70,7 +107,7 @@ export function getWindowShellOptions(): BrowserWindowConstructorOptions {
                 backgroundColor: CLEAR_BACKGROUND_COLOR
             }
         default:
-            return { ...size, backgroundColor: SOLID_BACKGROUND_COLOR }
+            return { ...size, backgroundColor: getSolidBackgroundColor() }
     }
 }
 

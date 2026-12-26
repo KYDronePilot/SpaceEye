@@ -1,7 +1,7 @@
 import * as React from 'react'
 import styled, { css, keyframes } from 'styled-components'
 
-import { bySkin, SKIN } from '../../skin'
+import { bySkin, SKIN_NAME } from '../../skin'
 import { IconButton } from '../ui/controls'
 import { EyeIcon, GearIcon, PlusIcon, RefreshIcon } from '../ui/icons'
 
@@ -81,7 +81,7 @@ interface GalleryHeaderProps {
  */
 const GalleryHeader: React.FC<GalleryHeaderProps> = props => {
     const { isRefreshing, onRefresh, onOpenSettings, onNewView } = props
-    const isMac = SKIN.name === 'mac'
+    const isMac = SKIN_NAME === 'mac'
     return (
         <Header>
             {!isMac && <EyeIcon size={18} />}

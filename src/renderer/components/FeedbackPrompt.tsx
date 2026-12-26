@@ -9,7 +9,7 @@ import {
     STAR_ON_GITHUB,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../shared/IpcDefinitions'
-import { bySkin, SKIN } from '../skin'
+import { byScheme, bySkin, ink, SKIN_NAME } from '../skin'
 import { Button, IconButton } from './ui/controls'
 import { CloseIcon, StarIcon } from './ui/icons'
 
@@ -49,20 +49,28 @@ const PromptCard = styled.div`
             bottom: 12px;
             padding: 14px 14px 12px 16px;
             border-radius: 22px;
-            background: rgba(52, 52, 58, 0.82);
+            background: ${byScheme({
+                dark: 'rgba(52, 52, 58, 0.82)',
+                light: 'rgba(250, 250, 252, 0.86)'
+            })};
             backdrop-filter: blur(24px) saturate(1.6);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
-                inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 10px 30px rgba(0, 0, 0, 0.45);
+            box-shadow: ${byScheme({
+                dark: `inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                    inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 10px 30px rgba(0, 0, 0, 0.45)`,
+                light: `inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                    inset 0 0 0 1px rgba(0, 0, 0, 0.07), 0 10px 30px rgba(0, 0, 0, 0.18)`
+            })};
         `,
         windows: css`
             left: 12px;
             right: 12px;
             bottom: 12px;
             padding: 12px 14px 14px 16px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid ${ink(0.1, 0.08)};
             border-radius: 8px;
-            background: #2c2c2c;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            background: ${byScheme({ dark: '#2c2c2c', light: '#f9f9f9' })};
+            box-shadow: 0 8px 24px
+                ${byScheme({ dark: 'rgba(0, 0, 0, 0.5)', light: 'rgba(0, 0, 0, 0.18)' })};
         `
     })}
 `
@@ -172,7 +180,7 @@ const FeedbackPrompt: React.FC = () => {
             </PromptTitle>
             <PromptText>Give us a star on GitHub to let us know!</PromptText>
             <PromptActions>
-                <Button variant={SKIN.name === 'mac' ? 'plain' : 'secondary'} onClick={dismiss}>
+                <Button variant={SKIN_NAME === 'mac' ? 'plain' : 'secondary'} onClick={dismiss}>
                     Dismiss
                 </Button>
                 <Button variant="primary" onClick={star}>

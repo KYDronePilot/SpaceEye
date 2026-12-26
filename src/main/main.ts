@@ -78,7 +78,12 @@ import { Initiator } from './update_lock'
 import { setWindowVisibility, startUpdateChecking } from './updater'
 import { formatAxiosError } from './utils'
 import { latestViewDownloadTimes, WallpaperManager } from './wallpaper_manager'
-import { fitWindowToScreen, getWindowShellOptions, useDarkAppearance } from './window_shell'
+import {
+    fitWindowToScreen,
+    followSystemAppearance,
+    followSystemBackground,
+    getWindowShellOptions
+} from './window_shell'
 
 const HEARTBEAT_INTERVAL = 60000
 
@@ -98,8 +103,8 @@ Axios.defaults.adapter = 'http'
 
 Axios.defaults.headers['User-Agent'] = `SpaceEye/${APP_VERSION} (${BUILD_TYPE})`
 
-// The app only has a dark look, so the material behind its window must be dark as well
-useDarkAppearance()
+// The app is light or dark as the system is
+followSystemAppearance()
 
 // Send HEAD requests to each DNS IP, using the IP first to respond
 resolveDnsBeforeRequests()
@@ -273,6 +278,7 @@ function visibilityChangeAlert(visible: boolean) {
 }
 
 mb.on('after-create-window', () => {
+    followSystemBackground(mb.window!)
     log.info('App window created')
     log.info('Production mode:', process.env.NODE_ENV === 'production')
 

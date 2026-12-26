@@ -5,7 +5,7 @@ import { HashRouter, Route, RouteComponentProps } from 'react-router-dom'
 import { ThemeProvider } from 'styled-components'
 
 import { GET_CURRENT_VIEW_CHANNEL, GET_FIRST_RUN, SET_FIRST_RUN } from '../../shared/IpcDefinitions'
-import { AppMuiTheme, AppTheme } from '../themes'
+import { getAppMuiTheme, getAppTheme, useSystemScheme } from '../themes'
 import CustomViewPage from './custom_view/CustomViewPage'
 import FeedbackPrompt from './FeedbackPrompt'
 import Gallery from './gallery/Gallery'
@@ -83,15 +83,17 @@ class ImagePickerPage extends React.Component<RouteComponentProps, ImagePickerPa
 }
 
 /**
- * The app's pages, drawn in the look of the platform.
+ * The app's pages, drawn in the look of the platform, light or dark as the
+ * system is.
  *
  * @returns Whichever page is open
  */
 function Main() {
+    const scheme = useSystemScheme()
     return (
         <HashRouter>
-            <ThemeProvider theme={AppTheme}>
-                <MuiThemeProvider theme={AppMuiTheme}>
+            <ThemeProvider theme={getAppTheme(scheme)}>
+                <MuiThemeProvider theme={getAppMuiTheme(scheme)}>
                     <GlobalStyle />
                     <WindowSurface>
                         <Route exact path="/" component={ImagePickerPage} />

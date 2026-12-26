@@ -23,7 +23,7 @@ import {
     SET_WALLPAPER_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../../shared/IpcDefinitions'
-import { bySkin } from '../../skin'
+import { bySkin, ink } from '../../skin'
 import Thumbnail, { ThumbnailStatus } from '../thumbnail/Thumbnail'
 import { Button, Page, Tabs } from '../ui/controls'
 import { PlusIcon } from '../ui/icons'
@@ -157,7 +157,7 @@ const ScrollableContainer = styled(SimpleBar)`
     }
 
     .simplebar-scrollbar::before {
-        background-color: rgba(255, 255, 255, 0.5);
+        background-color: ${ink(0.5, 0.4)};
     }
 `
 

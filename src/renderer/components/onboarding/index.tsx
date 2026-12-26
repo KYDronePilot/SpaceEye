@@ -13,10 +13,11 @@ import {
     SET_AUTO_UPDATE,
     SET_START_ON_LOGIN
 } from '../../../shared/IpcDefinitions'
-import { bySkin, macGlass, SKIN } from '../../skin'
+import { bySkin, ink, macGlass, SKIN_NAME } from '../../skin'
 import { Button, Page } from '../ui/controls'
 import { Group, Row, RowText, Switch } from '../ui/form'
 import { ArrowUpIcon, PinIcon, PowerIcon, RefreshIcon } from '../ui/icons'
+import OnPicture from '../ui/OnPicture'
 
 /**
  * Whether the app came from an app store, which then keeps it up to date.
@@ -104,13 +105,15 @@ const Preview = styled.div`
     flex: none;
     overflow: hidden;
     background: #000000;
+    /* Words on the picture are white, whichever scheme the app is in */
+    color: #ffffff;
     border-radius: ${bySkin({ mac: '16px', windows: '4px' })};
 
     ${bySkin({
         mac: css`
             height: 220px;
             margin: 18px 16px 0;
-            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 0 1px ${ink(0.1)};
         `,
         windows: css`
             height: 180px;
@@ -282,7 +285,7 @@ export interface FirstRunProps {
  */
 const FirstRun: React.FC<FirstRunProps> = props => {
     const { hasViewSet, onComplete } = props
-    const isMac = SKIN.name === 'mac'
+    const isMac = SKIN_NAME === 'mac'
     const [startOnLogin, setStartOnLogin] = React.useState(START_ON_LOGIN_DEFAULT)
     const [autoUpdate, setAutoUpdate] = React.useState(true)
     const currentView = useCurrentView(hasViewSet)
@@ -332,7 +335,9 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                                 {!isMac && <small>{currentView.satelliteName}</small>}
                             </PreviewLabel>
                         )}
-                        <PreviewButton onClick={finish}>Choose another</PreviewButton>
+                        <OnPicture>
+                            <PreviewButton onClick={finish}>Choose another</PreviewButton>
+                        </OnPicture>
                     </Preview>
                 )}
                 <Settings>

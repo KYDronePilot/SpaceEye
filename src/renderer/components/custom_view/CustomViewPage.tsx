@@ -26,9 +26,10 @@ import {
     GET_SATELLITE_CONFIG_CHANNEL,
     UPDATE_CUSTOM_VIEW_CHANNEL
 } from '../../../shared/IpcDefinitions'
-import { bySkin } from '../../skin'
+import { byScheme, bySkin, ink } from '../../skin'
 import { Button, Page } from '../ui/controls'
 import { Group, PageHeader, Row, RowText } from '../ui/form'
+import OnPicture from '../ui/OnPicture'
 import CropFrame from './CropFrame'
 
 // Width and height in pixels of the square the full disk image is shown in
@@ -46,6 +47,16 @@ const Body = styled.div`
 `
 
 /**
+ * Get the arrow shown at the end of a menu, pointing down.
+ *
+ * @param color - Color of the arrow
+ * @returns Image of the arrow, for use as a background
+ */
+function getMenuArrow(color: string): string {
+    return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='${color}' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")`
+}
+
+/**
  * Menu for choosing the satellite, drawn as a button.
  */
 const Select = styled.select`
@@ -57,10 +68,10 @@ const Select = styled.select`
     border: 0;
     color: inherit;
     font: inherit;
-    color-scheme: dark;
+    /* The list of choices is drawn by the system, in the scheme of the app */
+    color-scheme: ${props => props.theme.skin.scheme};
     cursor: default;
-    /* Arrow at the end, pointing down */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-image: ${byScheme({ dark: getMenuArrow('white'), light: getMenuArrow('black') })};
     background-repeat: no-repeat;
     background-position: right 9px center;
     background-size: 14px 14px;
@@ -78,14 +89,20 @@ const Select = styled.select`
         mac: css`
             height: 28px;
             border-radius: 8px;
-            background-color: rgba(120, 120, 128, 0.32);
+            background-color: ${byScheme({
+                dark: 'rgba(120, 120, 128, 0.32)',
+                light: 'rgba(120, 120, 128, 0.2)'
+            })};
             font-size: 13px;
         `,
         windows: css`
             height: 32px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid ${ink(0.08, 0.07)};
             border-radius: 4px;
-            background-color: rgba(255, 255, 255, 0.06);
+            background-color: ${byScheme({
+                dark: 'rgba(255, 255, 255, 0.06)',
+                light: 'rgba(255, 255, 255, 0.7)'
+            })};
         `
     })}
 `
@@ -436,23 +453,25 @@ const CustomViewPage: React.FC = () => {
                         {previewImage !== undefined ? (
                             <CropFrame src={previewImage} crop={crop} onChange={setCrop} />
                         ) : (
-                            <CropFramePlaceholder>
-                                {previewFailed ? (
-                                    <>
-                                        Couldn’t download the image
-                                        <Button
-                                            onClick={() =>
-                                                selectedView !== undefined &&
-                                                loadPreviewImage(selectedView)
-                                            }
-                                        >
-                                            Try again
-                                        </Button>
-                                    </>
-                                ) : (
-                                    <CircularProgress size={28} />
-                                )}
-                            </CropFramePlaceholder>
+                            <OnPicture>
+                                <CropFramePlaceholder>
+                                    {previewFailed ? (
+                                        <>
+                                            Couldn’t download the image
+                                            <Button
+                                                onClick={() =>
+                                                    selectedView !== undefined &&
+                                                    loadPreviewImage(selectedView)
+                                                }
+                                            >
+                                                Try again
+                                            </Button>
+                                        </>
+                                    ) : (
+                                        <CircularProgress size={28} />
+                                    )}
+                                </CropFramePlaceholder>
+                            </OnPicture>
                         )}
                     </CropFrameContainer>
                 )}
