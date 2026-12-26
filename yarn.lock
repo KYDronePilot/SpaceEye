@@ -9178,10 +9178,10 @@ space-eye-icons@^0.5.1:
   resolved "https://registry.yarnpkg.com/space-eye-icons/-/space-eye-icons-0.5.1.tgz#b7dc1b5f9e9daf0078f185c0a907ade81588fdd1"
   integrity sha512-Z6cpkhjoXv8H7vRs06nWPlGJvIsbdeCiaOE2CrVo8Kw5gs9MIMoPA2TQUFyUUkcV0xx3TuRvPetNiCfPsplejg==
 
-space-eye-mac-node-api@^1.1.0:
-  version "1.1.0"
-  resolved "https://registry.yarnpkg.com/space-eye-mac-node-api/-/space-eye-mac-node-api-1.1.0.tgz#c5a6a1955a16eb302a15e3b614f2e35d0e03de95"
-  integrity sha512-UfNwirAI/PFVdKZXTp/DXcurwZ0Vg3tC+DBRiK1nYBlPft4OFv8vyKBFKlc/t4IoD4h/i23KI6xB1AdcX27FIA==
+space-eye-mac-node-api@^1.2.0:
+  version "1.2.0"
+  resolved "https://registry.yarnpkg.com/space-eye-mac-node-api/-/space-eye-mac-node-api-1.2.0.tgz#d99abc504f38234209e19168d218bc24196421e3"
+  integrity sha512-Pkqo0WrzaSpYwaOqdoOs9N3hPTr3Rj9X7oEDc3UhuENR2KWsQX53Eq9SuErhLCOkrm69081gD6n5CzFjkpnnQQ==
   dependencies:
     node-addon-api "^3.0.0"
 
@@ -9190,10 +9190,10 @@ space-eye-satellite-config@^1.1.2:
   resolved "https://registry.yarnpkg.com/space-eye-satellite-config/-/space-eye-satellite-config-1.2.0.tgz#9c14babd4093df8ebb8a6913a3d0f260f340c954"
   integrity sha512-TnrusyhFRDIkLGxgeYC8/svGdBsW2Fj6f17NrcbGZ8CtAwICLJRhy8YC1eJWzuzT87dAG4LrAyxHK3zDlvtt9w==
 
-space-eye-windows-node-api@^1.1.0:
-  version "1.1.0"
-  resolved "https://registry.yarnpkg.com/space-eye-windows-node-api/-/space-eye-windows-node-api-1.1.0.tgz#05691960d1826024b20d8ce806acef72d11ccedd"
-  integrity sha512-1zTM7bL0kVNAJsERupDbM2eN7ZlI5qHIMPY6PEJktx+ZRARr0uwRCLA5aRIbD63OAf/wRST/audb2sNEeevC+g==
+space-eye-windows-node-api@^1.2.0:
+  version "1.2.0"
+  resolved "https://registry.yarnpkg.com/space-eye-windows-node-api/-/space-eye-windows-node-api-1.2.0.tgz#3aeab85d8094505784cceb11621a3be075784dc6"
+  integrity sha512-h+087sVyMvXW0o7EKen9Fvcq1GZnx3h4EwWIpsv7FmsFhS9bS4JU7gvQTByd+69sV/WxM+m+z1hw1OitUTtG1w==
   dependencies:
     node-addon-api "^3.0.0"
 
