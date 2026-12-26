@@ -12,6 +12,7 @@ import {
 import electronLog from 'electron-log'
 import os from 'os'
 
+import { ThemeChoice } from '../shared/theme'
 import {
     getWindowHeight,
     getWindowMaterial,
@@ -50,18 +51,24 @@ function getSolidBackgroundColor(): string {
 }
 
 /**
- * Have the app take the appearance of the system, light or dark: the material
- * behind the window, and the page drawn on it.
+ * Give the app the theme the user chose: light, dark, or whichever the system
+ * has. It applies to the material behind the window and to the page drawn on
+ * it, which follows the window.
  *
  * Set `SPACE_EYE_SCHEME` to `light` or `dark` to try out one of the two,
- * whatever the system is set to.
+ * whatever was chosen.
+ *
+ * @param theme - Theme the user chose
  */
-export function followSystemAppearance(): void {
+export function applyTheme(theme: ThemeChoice): void {
     const scheme = process.env.SPACE_EYE_SCHEME
     if (scheme === 'light' || scheme === 'dark') {
-        log.info('Appearance set by SPACE_EYE_SCHEME:', scheme)
+        log.info('Theme set by SPACE_EYE_SCHEME:', scheme)
         nativeTheme.themeSource = scheme
+        return
     }
+    log.info('Theme:', theme)
+    nativeTheme.themeSource = theme
 }
 
 /**

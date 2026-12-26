@@ -14,9 +14,10 @@ import {
     SET_START_ON_LOGIN
 } from '../../../shared/IpcDefinitions'
 import { bySkin, ink, macGlass, SKIN_NAME } from '../../skin'
+import ThemePicker from '../ThemePicker'
 import { Button, Page } from '../ui/controls'
 import { Group, Row, RowText, Switch } from '../ui/form'
-import { ArrowUpIcon, PinIcon, PowerIcon, RefreshIcon } from '../ui/icons'
+import { ArrowUpIcon, PinIcon, PowerIcon, RefreshIcon, ThemeIcon } from '../ui/icons'
 import OnPicture from '../ui/OnPicture'
 
 /**
@@ -367,6 +368,15 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                                 />
                             </Row>
                         )}
+                        {isMac && (
+                            <Row>
+                                <RowText>
+                                    Theme
+                                    <small>Light, dark, or the same as your Mac</small>
+                                </RowText>
+                                <ThemePicker />
+                            </Row>
+                        )}
                     </Group>
                     {!isMac && !IS_STORE_BUILD && (
                         <Group>
@@ -381,6 +391,18 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                                     isChecked={autoUpdate}
                                     onChange={setAutoUpdate}
                                 />
+                            </Row>
+                        </Group>
+                    )}
+                    {!isMac && (
+                        <Group>
+                            <Row>
+                                <ThemeIcon size={18} />
+                                <RowText>
+                                    Theme
+                                    <small>Light, dark, or the same as Windows</small>
+                                </RowText>
+                                <ThemePicker />
                             </Row>
                         </Group>
                     )}

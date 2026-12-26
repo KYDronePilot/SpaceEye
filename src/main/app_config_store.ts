@@ -18,6 +18,7 @@ import {
     WallpaperTargetMode
 } from '../shared/display_targets'
 import { FeedbackState, sanitizeFeedbackState } from '../shared/feedback'
+import { sanitizeTheme, ThemeChoice } from '../shared/theme'
 import { sanitizeFitScale } from '../shared/wallpaper_layout'
 
 const log = electronLog.scope('app-config-store')
@@ -32,6 +33,7 @@ const FULL_DISK_SCALE_KEY = 'FULL_DISK_SCALE'
 const WALLPAPER_TARGET_MODE_KEY = 'WALLPAPER_TARGET_MODE'
 const DISPLAY_CHOICES_KEY = 'DISPLAY_CHOICES'
 const FEEDBACK_KEY = 'FEEDBACK'
+const THEME_KEY = 'THEME'
 
 export class AppConfigStore {
     private static store = new Store()
@@ -78,6 +80,20 @@ export class AppConfigStore {
     public static set autoUpdate(value: boolean) {
         log.debug('Setting auto update to:', value)
         AppConfigStore.store.set(AUTO_UPDATE_KEY, value)
+    }
+
+    /**
+     * Whether the app is light, dark, or as the system is.
+     *
+     * @returns Theme
+     */
+    public static get theme(): ThemeChoice {
+        return sanitizeTheme(AppConfigStore.store.get(THEME_KEY))
+    }
+
+    public static set theme(value: ThemeChoice) {
+        log.debug('Setting theme to:', value)
+        AppConfigStore.store.set(THEME_KEY, sanitizeTheme(value))
     }
 
     /**

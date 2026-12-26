@@ -2,7 +2,7 @@ import { CircularProgress, Dialog } from '@material-ui/core'
 import { ipcRenderer as ipc } from 'electron-better-ipc'
 import * as React from 'react'
 import { Redirect, useLocation } from 'react-router-dom'
-import styled, { css } from 'styled-components'
+import styled from 'styled-components'
 
 import { DownloadedThumbnailIpc, DownloadThumbnailIpcRequest } from '../../../shared'
 import { RootSatelliteConfig, Satellite, SatelliteView } from '../../../shared/config_types'
@@ -26,9 +26,8 @@ import {
     GET_SATELLITE_CONFIG_CHANNEL,
     UPDATE_CUSTOM_VIEW_CHANNEL
 } from '../../../shared/IpcDefinitions'
-import { byScheme, bySkin, ink } from '../../skin'
 import { Button, Page } from '../ui/controls'
-import { Group, PageHeader, Row, RowText } from '../ui/form'
+import { Group, PageHeader, Row, RowText, Select } from '../ui/form'
 import OnPicture from '../ui/OnPicture'
 import CropFrame from './CropFrame'
 
@@ -44,67 +43,6 @@ const Body = styled.div`
     flex: 1;
     min-height: 0;
     padding-bottom: 16px;
-`
-
-/**
- * Get the arrow shown at the end of a menu, pointing down.
- *
- * @param color - Color of the arrow
- * @returns Image of the arrow, for use as a background
- */
-function getMenuArrow(color: string): string {
-    return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='${color}' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")`
-}
-
-/**
- * Menu for choosing the satellite, drawn as a button.
- */
-const Select = styled.select`
-    appearance: none;
-    flex: none;
-    max-width: 200px;
-    margin: 0;
-    padding: 0 30px 0 12px;
-    border: 0;
-    color: inherit;
-    font: inherit;
-    /* The list of choices is drawn by the system, in the scheme of the app */
-    color-scheme: ${props => props.theme.skin.scheme};
-    cursor: default;
-    background-image: ${byScheme({ dark: getMenuArrow('white'), light: getMenuArrow('black') })};
-    background-repeat: no-repeat;
-    background-position: right 9px center;
-    background-size: 14px 14px;
-
-    &:focus {
-        outline: none;
-    }
-
-    &:focus-visible {
-        outline: 2px solid ${props => props.theme.skin.accent};
-        outline-offset: 1px;
-    }
-
-    ${bySkin({
-        mac: css`
-            height: 28px;
-            border-radius: 8px;
-            background-color: ${byScheme({
-                dark: 'rgba(120, 120, 128, 0.32)',
-                light: 'rgba(120, 120, 128, 0.2)'
-            })};
-            font-size: 13px;
-        `,
-        windows: css`
-            height: 32px;
-            border: 1px solid ${ink(0.08, 0.07)};
-            border-radius: 4px;
-            background-color: ${byScheme({
-                dark: 'rgba(255, 255, 255, 0.06)',
-                light: 'rgba(255, 255, 255, 0.7)'
-            })};
-        `
-    })}
 `
 
 /**

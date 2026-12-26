@@ -27,6 +27,7 @@ import {
 } from '../../shared/IpcDefinitions'
 import { DEFAULT_FIT_SCALE, MAX_FIT_SCALE, MIN_FIT_SCALE } from '../../shared/wallpaper_layout'
 import { byScheme, ink, SKIN_NAME } from '../skin'
+import ThemePicker from './ThemePicker'
 import { Button, Page, Tabs } from './ui/controls'
 import {
     Footnote,
@@ -46,7 +47,8 @@ import {
     GlobeIcon,
     InfoCircleIcon,
     PowerIcon,
-    RefreshIcon
+    RefreshIcon,
+    ThemeIcon
 } from './ui/icons'
 
 /**
@@ -479,6 +481,10 @@ const MacSettings: React.FC<SettingsProps> = props => (
                     />
                 </Row>
             )}
+            <Row>
+                <RowText>Theme</RowText>
+                <ThemePicker />
+            </Row>
         </Group>
 
         <SectionLabel>Full disk views</SectionLabel>
@@ -574,6 +580,16 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
                 </Row>
             </Group>
         )}
+        <Group>
+            <Row>
+                <ThemeIcon size={18} />
+                <RowText>
+                    Theme
+                    <small>Light, dark, or the same as Windows</small>
+                </RowText>
+                <ThemePicker />
+            </Row>
+        </Group>
         <Group>
             <Row>
                 <GlobeIcon size={18} />

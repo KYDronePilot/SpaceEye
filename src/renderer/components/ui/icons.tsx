@@ -167,6 +167,19 @@ export const GlobeIcon: React.FC<IconProps> = props => (
     </IconBase>
 )
 
+/**
+ * Circle that is half light and half dark, for the theme.
+ *
+ * @param props - Size of the icon
+ * @returns Icon
+ */
+export const ThemeIcon: React.FC<IconProps> = props => (
+    <IconBase {...props}>
+        <circle cx="8" cy="8" r="5.6" strokeWidth="1.3" />
+        <path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor" stroke="none" />
+    </IconBase>
+)
+
 export const PinIcon: React.FC<IconProps> = props => (
     <IconBase {...props}>
         <path
