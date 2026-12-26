@@ -1,19 +1,8 @@
-import {
-    Button,
-    CircularProgress,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogContentText,
-    DialogTitle,
-    MenuItem,
-    TextField,
-    Typography
-} from '@material-ui/core'
+import { CircularProgress, Dialog } from '@material-ui/core'
 import { ipcRenderer as ipc } from 'electron-better-ipc'
 import * as React from 'react'
 import { Redirect, useLocation } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 
 import { DownloadedThumbnailIpc, DownloadThumbnailIpcRequest } from '../../../shared'
 import { RootSatelliteConfig, Satellite, SatelliteView } from '../../../shared/config_types'
@@ -37,27 +26,68 @@ import {
     GET_SATELLITE_CONFIG_CHANNEL,
     UPDATE_CUSTOM_VIEW_CHANNEL
 } from '../../../shared/IpcDefinitions'
+import { bySkin } from '../../skin'
+import { Button, Page } from '../ui/controls'
+import { Group, PageHeader, Row, RowText } from '../ui/form'
 import CropFrame from './CropFrame'
 
-// Width in pixels the full disk image in the crop frame should have (2x its displayed width)
-const PREVIEW_IMAGE_WIDTH = 820
+// Width and height in pixels of the square the full disk image is shown in
+const CROP_FRAME_SIZE = 368
 
-const PageContainer = styled.div`
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+// Width in pixels the full disk image in the crop frame should have (2x its displayed width)
+const PREVIEW_IMAGE_WIDTH = 2 * CROP_FRAME_SIZE
+
+const Body = styled.div`
     display: flex;
     flex-direction: column;
-    align-items: center;
-    padding: 18px 0;
-    user-select: none;
+    flex: 1;
+    min-height: 0;
+    padding-bottom: 16px;
 `
 
-const SatelliteSelectContainer = styled.div`
-    width: 220px;
-    margin: 12px 0 14px;
+/**
+ * Menu for choosing the satellite, drawn as a button.
+ */
+const Select = styled.select`
+    appearance: none;
+    flex: none;
+    max-width: 200px;
+    margin: 0;
+    padding: 0 30px 0 12px;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    color-scheme: dark;
+    cursor: default;
+    /* Arrow at the end, pointing down */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    background-size: 14px 14px;
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid ${props => props.theme.skin.accent};
+        outline-offset: 1px;
+    }
+
+    ${bySkin({
+        mac: css`
+            height: 28px;
+            border-radius: 8px;
+            background-color: rgba(120, 120, 128, 0.32);
+            font-size: 13px;
+        `,
+        windows: css`
+            height: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            background-color: rgba(255, 255, 255, 0.06);
+        `
+    })}
 `
 
 /**
@@ -65,8 +95,9 @@ const SatelliteSelectContainer = styled.div`
  */
 const CropFrameContainer = styled.div`
     position: relative;
-    width: 410px;
-    height: 410px;
+    width: ${CROP_FRAME_SIZE}px;
+    height: ${CROP_FRAME_SIZE}px;
+    margin: 14px auto 0;
     flex-shrink: 0;
 `
 
@@ -80,8 +111,33 @@ const CropFramePlaceholder = styled.div`
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 10px;
     border-radius: 10px;
     background-color: black;
+    color: ${props => props.theme.skin.textSecondary};
+`
+
+/**
+ * Small print under the crop frame.
+ */
+const Hint = styled.p<{ isError?: boolean }>`
+    margin: 10px 24px 0;
+    color: ${props => (props.isError ? props.theme.skin.danger : props.theme.skin.textSecondary)};
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+`
+
+/**
+ * Message taking the place of the crop frame while there is nothing to crop.
+ */
+const Message = styled.div`
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding-top: 120px;
+    color: ${props => props.theme.skin.textSecondary};
 `
 
 const Spacer = styled.div`
@@ -90,11 +146,40 @@ const Spacer = styled.div`
 
 const ButtonRow = styled.div`
     display: flex;
-    flex-direction: row;
+    flex: none;
     align-items: center;
-    & > * {
-        margin: 0 6px;
+    gap: 8px;
+    padding: 0 16px;
+`
+
+/**
+ * Button for something that cannot be undone.
+ */
+const DangerButton = styled(Button)`
+    color: ${props => props.theme.skin.danger};
+`
+
+const DialogBody = styled.div`
+    padding: 20px 20px 16px;
+    user-select: none;
+
+    h2 {
+        margin: 0;
+        font-size: 15px;
+        line-height: 20px;
+        font-weight: 600;
     }
+
+    p {
+        margin: 6px 0 16px;
+        color: ${props => props.theme.skin.textSecondary};
+    }
+`
+
+const DialogButtons = styled.div`
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
 `
 
 /**
@@ -314,124 +399,127 @@ const CustomViewPage: React.FC = () => {
         resolution = `${width} × ${height} pixels`
     }
 
+    /**
+     * Go back to the views without saving, to the view that was being edited
+     * if there is one.
+     */
+    const cancel = () => setRedirectPath(editViewId !== undefined ? `/?newView=${editViewId}` : '/')
+
     return (
-        <PageContainer>
-            <Typography variant="h6">
-                {isEditing ? 'Edit your custom view' : 'Choose your custom view'}
-            </Typography>
-            {configState === LoadingState.loaded && (
-                <SatelliteSelectContainer>
-                    <TextField
-                        select
-                        fullWidth
-                        size="small"
-                        variant="outlined"
-                        label="Satellite"
-                        value={sourceViewId ?? ''}
-                        onChange={event => setSourceViewId(Number(event.target.value))}
-                    >
-                        {sources.map(source => (
-                            <MenuItem value={source.view.id} key={source.view.id}>
-                                {source.satellite.name}
-                            </MenuItem>
-                        ))}
-                    </TextField>
-                </SatelliteSelectContainer>
-            )}
-            {configState === LoadingState.loaded && (
-                <CropFrameContainer>
-                    {previewImage !== undefined ? (
-                        <CropFrame src={previewImage} crop={crop} onChange={setCrop} />
-                    ) : (
-                        <CropFramePlaceholder>
-                            {previewFailed ? (
-                                <>
-                                    <Typography variant="body2" color="textSecondary">
-                                        Error downloading image
-                                    </Typography>
-                                    <Button
-                                        color="primary"
-                                        onClick={() =>
-                                            selectedView !== undefined &&
-                                            loadPreviewImage(selectedView)
-                                        }
-                                    >
-                                        Try Again
-                                    </Button>
-                                </>
-                            ) : (
-                                <CircularProgress />
-                            )}
-                        </CropFramePlaceholder>
-                    )}
-                </CropFrameContainer>
-            )}
-            {configState === LoadingState.loaded && (
-                <Typography variant="caption" color="textSecondary" style={{ marginTop: 8 }}>
-                    Drag the rectangle to move it, or its handles to resize it
-                    {resolution !== undefined && ` (${resolution})`}
-                </Typography>
-            )}
-            <Spacer />
-            {configState === LoadingState.loading && <CircularProgress />}
-            {configState === LoadingState.failed && (
-                <Typography variant="body1" color="textSecondary">
-                    Unable to load the satellite views
-                </Typography>
-            )}
-            <Spacer />
-            {saveFailed && (
-                <Typography variant="caption" color="error" style={{ marginBottom: 6 }}>
-                    Unable to {isEditing ? 'save' : 'create'} the custom view. Please try again.
-                </Typography>
-            )}
-            <ButtonRow>
-                {editedView !== undefined && (
-                    <Button
-                        color="secondary"
-                        disabled={isSaving}
-                        onClick={() => setIsDeleteDialogOpen(true)}
-                    >
-                        Delete
-                    </Button>
+        <Page>
+            <PageHeader
+                title={isEditing ? 'Edit custom view' : 'New custom view'}
+                onBack={cancel}
+                backLabel="Cancel"
+            />
+            <Body>
+                {configState === LoadingState.loaded && (
+                    <Group>
+                        <Row>
+                            <RowText>Satellite</RowText>
+                            <Select
+                                aria-label="Satellite"
+                                value={sourceViewId ?? ''}
+                                onChange={event => setSourceViewId(Number(event.target.value))}
+                            >
+                                {sources.map(source => (
+                                    <option value={source.view.id} key={source.view.id}>
+                                        {source.satellite.name}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Row>
+                    </Group>
                 )}
-                <Button
-                    onClick={() =>
-                        // Back to the view that was being edited, if any
-                        setRedirectPath(editViewId !== undefined ? `/?newView=${editViewId}` : '/')
-                    }
-                >
-                    Cancel
-                </Button>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    disabled={
-                        previewImage === undefined ||
-                        isSaving ||
-                        (isEditing && editedView === undefined)
-                    }
-                    onClick={onConfirm}
-                >
-                    {isEditing ? 'Save Changes' : 'Confirm New View'}
-                </Button>
-            </ButtonRow>
+                {configState === LoadingState.loaded && (
+                    <CropFrameContainer>
+                        {previewImage !== undefined ? (
+                            <CropFrame src={previewImage} crop={crop} onChange={setCrop} />
+                        ) : (
+                            <CropFramePlaceholder>
+                                {previewFailed ? (
+                                    <>
+                                        Couldn’t download the image
+                                        <Button
+                                            onClick={() =>
+                                                selectedView !== undefined &&
+                                                loadPreviewImage(selectedView)
+                                            }
+                                        >
+                                            Try again
+                                        </Button>
+                                    </>
+                                ) : (
+                                    <CircularProgress size={28} />
+                                )}
+                            </CropFramePlaceholder>
+                        )}
+                    </CropFrameContainer>
+                )}
+                {configState === LoadingState.loaded && (
+                    <Hint>
+                        Drag the rectangle to move it, or its handles to resize it.
+                        {resolution !== undefined && (
+                            <>
+                                <br />
+                                The wallpaper will be {resolution}.
+                            </>
+                        )}
+                    </Hint>
+                )}
+                {configState === LoadingState.loading && (
+                    <Message>
+                        <CircularProgress size={28} />
+                    </Message>
+                )}
+                {configState === LoadingState.failed && (
+                    <Message>Unable to load the satellite views</Message>
+                )}
+                <Spacer />
+                {saveFailed && (
+                    <Hint isError style={{ margin: '0 24px 10px' }}>
+                        Unable to {isEditing ? 'save' : 'create'} the custom view. Please try again.
+                    </Hint>
+                )}
+                <ButtonRow>
+                    {editedView !== undefined && (
+                        <DangerButton
+                            variant="plain"
+                            disabled={isSaving}
+                            onClick={() => setIsDeleteDialogOpen(true)}
+                        >
+                            Delete
+                        </DangerButton>
+                    )}
+                    <Spacer />
+                    <Button onClick={cancel}>Cancel</Button>
+                    <Button
+                        variant="primary"
+                        disabled={
+                            previewImage === undefined ||
+                            isSaving ||
+                            (isEditing && editedView === undefined)
+                        }
+                        onClick={onConfirm}
+                    >
+                        {isEditing ? 'Save changes' : 'Create view'}
+                    </Button>
+                </ButtonRow>
+            </Body>
             <Dialog open={isDeleteDialogOpen} onClose={() => setIsDeleteDialogOpen(false)}>
-                <DialogTitle>Delete {editedView?.name}?</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
+                <DialogBody>
+                    <h2>Delete {editedView?.name}?</h2>
+                    <p>
                         If this view is on your desktop, the wallpaper will go back to the Full Disk
                         view from the same satellite.
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setIsDeleteDialogOpen(false)}>Cancel</Button>
-                    <Button color="secondary" onClick={onDelete}>
-                        Delete
-                    </Button>
-                </DialogActions>
+                    </p>
+                    <DialogButtons>
+                        <Button onClick={() => setIsDeleteDialogOpen(false)}>Cancel</Button>
+                        <DangerButton onClick={onDelete}>Delete</DangerButton>
+                    </DialogButtons>
+                </DialogBody>
             </Dialog>
-        </PageContainer>
+        </Page>
     )
 }
 

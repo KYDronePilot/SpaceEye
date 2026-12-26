@@ -1,9 +1,6 @@
-import { Button, IconButton, Typography, withStyles } from '@material-ui/core'
-import CloseIcon from '@material-ui/icons/Close'
-import StarIcon from '@material-ui/icons/StarRounded'
 import { ipcRenderer as ipc } from 'electron-better-ipc'
 import * as React from 'react'
-import styled, { keyframes } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import { FeedbackPrompt as FeedbackPromptKind } from '../../shared/feedback'
 import {
@@ -12,6 +9,9 @@ import {
     STAR_ON_GITHUB,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../shared/IpcDefinitions'
+import { bySkin, SKIN } from '../skin'
+import { Button, IconButton } from './ui/controls'
+import { CloseIcon, StarIcon } from './ui/icons'
 
 const STAR_COLOR = '#f5b942'
 
@@ -30,43 +30,41 @@ const slideIn = keyframes`
 `
 
 /**
- * Strip along the bottom of the window that the prompt is centered in.
- *
- * Only the prompt itself takes clicks, so the thumbnails on either side of it
- * can still be used.
- */
-const PromptAnchor = styled.div`
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 16px;
-    padding: 0 16px;
-    display: flex;
-    justify-content: center;
-    pointer-events: none;
-    z-index: 20;
-`
-
-/**
- * Card floating above the thumbnails.
+ * Card floating over the bottom of the views, where it covers the status bar.
  */
 const PromptCard = styled.div`
-    position: relative;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 420px;
-    padding: 14px 16px 10px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    background-color: rgb(48, 48, 48);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
-    pointer-events: auto;
+    position: absolute;
+    z-index: 20;
     user-select: none;
     animation: ${slideIn} 250ms ease-out;
 
     @media (prefers-reduced-motion: reduce) {
         animation: none;
     }
+
+    ${bySkin({
+        mac: css`
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            padding: 14px 14px 12px 16px;
+            border-radius: 22px;
+            background: rgba(52, 52, 58, 0.82);
+            backdrop-filter: blur(24px) saturate(1.6);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 10px 30px rgba(0, 0, 0, 0.45);
+        `,
+        windows: css`
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            padding: 12px 14px 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background: #2c2c2c;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        `
+    })}
 `
 
 /**
@@ -75,34 +73,34 @@ const PromptCard = styled.div`
 const PromptTitle = styled.div`
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding-right: 28px;
+    gap: 8px;
+    padding-right: 32px;
+    font-weight: 600;
+`
+
+const PromptText = styled.p`
+    margin: 2px 0 0;
+    padding-left: 24px;
+    color: ${props => props.theme.skin.textSecondary};
+    font-size: 12px;
+    line-height: 16px;
 `
 
 const PromptActions = styled.div`
     display: flex;
     justify-content: flex-end;
-    gap: 8px;
-    margin-top: 10px;
+    gap: ${bySkin({ mac: '4px', windows: '8px' })};
+    margin-top: ${bySkin({ mac: '10px', windows: '12px' })};
 `
 
 const CloseButtonContainer = styled.div`
     position: absolute;
-    top: 6px;
-    right: 6px;
+    top: ${bySkin({ mac: '10px', windows: '6px' })};
+    right: ${bySkin({ mac: '10px', windows: '6px' })};
 `
 
 /**
- * Button whose label is shown as written, rather than in capitals.
- */
-const PromptButton = withStyles({
-    root: {
-        textTransform: 'none'
-    }
-})(Button)
-
-/**
- * Prompt asking the user for feedback, floating near the bottom of the window.
+ * Prompt asking the user for feedback, floating over the bottom of the window.
  *
  * The main process decides whether there is anything to ask. It is asked every
  * time the window is opened, which is also what makes the prompt appear anew
@@ -165,30 +163,28 @@ const FeedbackPrompt: React.FC = () => {
         return null
     }
     return (
-        <PromptAnchor>
-            <PromptCard role="status">
-                <PromptTitle>
-                    <StarIcon style={{ color: STAR_COLOR, fontSize: 18 }} />
-                    <Typography variant="subtitle2">Enjoying SpaceEye?</Typography>
-                </PromptTitle>
-                <Typography variant="body2" color="textSecondary" style={{ marginTop: 4 }}>
-                    Give us a star on GitHub to let us know!
-                </Typography>
-                <PromptActions>
-                    <PromptButton size="small" onClick={dismiss}>
-                        Dismiss
-                    </PromptButton>
-                    <PromptButton size="small" variant="contained" color="primary" onClick={star}>
-                        Star on GitHub
-                    </PromptButton>
-                </PromptActions>
-                <CloseButtonContainer>
-                    <IconButton size="small" aria-label="Close" onClick={dismiss}>
-                        <CloseIcon style={{ fontSize: 16 }} />
-                    </IconButton>
-                </CloseButtonContainer>
-            </PromptCard>
-        </PromptAnchor>
+        <PromptCard role="status" data-floating-prompt>
+            <PromptTitle>
+                <span style={{ color: STAR_COLOR, display: 'flex' }}>
+                    <StarIcon />
+                </span>
+                Enjoying SpaceEye?
+            </PromptTitle>
+            <PromptText>Give us a star on GitHub to let us know!</PromptText>
+            <PromptActions>
+                <Button variant={SKIN.name === 'mac' ? 'plain' : 'secondary'} onClick={dismiss}>
+                    Dismiss
+                </Button>
+                <Button variant="primary" onClick={star}>
+                    Star on GitHub
+                </Button>
+            </PromptActions>
+            <CloseButtonContainer>
+                <IconButton small aria-label="Close" title="Close" onClick={dismiss}>
+                    <CloseIcon size={11} />
+                </IconButton>
+            </CloseButtonContainer>
+        </PromptCard>
     )
 }
 

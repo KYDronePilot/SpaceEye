@@ -78,6 +78,7 @@ import { Initiator } from './update_lock'
 import { setWindowVisibility, startUpdateChecking } from './updater'
 import { formatAxiosError } from './utils'
 import { latestViewDownloadTimes, WallpaperManager } from './wallpaper_manager'
+import { fitWindowToScreen, getWindowShellOptions, useDarkAppearance } from './window_shell'
 
 const HEARTBEAT_INTERVAL = 60000
 
@@ -96,6 +97,9 @@ electronLog.initialize()
 Axios.defaults.adapter = 'http'
 
 Axios.defaults.headers['User-Agent'] = `SpaceEye/${APP_VERSION} (${BUILD_TYPE})`
+
+// The app only has a dark look, so the material behind its window must be dark as well
+useDarkAppearance()
 
 // Send HEAD requests to each DNS IP, using the IP first to respond
 resolveDnsBeforeRequests()
@@ -193,8 +197,8 @@ global.mb = menubar({
     index,
     icon: toolbarIconPath,
     browserWindow: {
-        width: 550,
-        height: 640,
+        // Size of the window, and the material the system draws behind it
+        ...getWindowShellOptions(),
         darkTheme: true,
         frame: false,
         webPreferences: {
@@ -202,7 +206,6 @@ global.mb = menubar({
             // The renderer uses Node and Electron APIs directly
             contextIsolation: false
         },
-        backgroundColor: '#222222',
         resizable: false,
         movable: false
     },
@@ -296,6 +299,8 @@ mb.on('after-create-window', () => {
     })
 
     mb.on('show', () => {
+        // Done before the window is positioned, which depends on its size
+        fitWindowToScreen(mb.window!, mb.tray.getBounds())
         // Counted before the renderer is told, so that it finds out about a prompt that is now due
         handleWindowShown()
         visibilityChangeAlert(true)

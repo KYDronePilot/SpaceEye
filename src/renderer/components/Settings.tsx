@@ -1,22 +1,3 @@
-/* eslint-disable jsx-a11y/anchor-is-valid */
-import {
-    Box,
-    Button,
-    Checkbox,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    Divider,
-    FormControl,
-    FormControlLabel,
-    Grid,
-    Link,
-    Radio,
-    RadioGroup,
-    Slider,
-    Switch,
-    Typography
-} from '@material-ui/core'
 import { shell } from 'electron'
 import { ipcRenderer as ipc } from 'electron-better-ipc'
 import path from 'path'
@@ -45,199 +26,213 @@ import {
     SHOW_ON_CURRENT_DESKTOPS
 } from '../../shared/IpcDefinitions'
 import { DEFAULT_FIT_SCALE, MAX_FIT_SCALE, MIN_FIT_SCALE } from '../../shared/wallpaper_layout'
+import { SKIN } from '../skin'
+import { Button, Page, Tabs } from './ui/controls'
+import {
+    Footnote,
+    Group,
+    PageBody,
+    PageHeader,
+    Row,
+    RowText,
+    RowValue,
+    SectionLabel,
+    Slider,
+    Switch
+} from './ui/form'
+import {
+    ChevronRightIcon,
+    DisplayIcon,
+    GlobeIcon,
+    InfoCircleIcon,
+    PowerIcon,
+    RefreshIcon
+} from './ui/icons'
 
-const SectionsContainer = styled.div`
-    display: flex;
-    flex-direction: row;
-    flex-grow: 1;
-    flex-basis: var(--sections-column-width);
-    align-items: flex-start;
-    justify-content: flex-end;
-    background-color: rgb(48, 48, 48);
+/**
+ * Whether the app came from an app store, which then keeps it up to date.
+ */
+const IS_STORE_BUILD = process.mas === true || process.windowsStore === true
+
+/**
+ * Row of a group that is clicked as a whole, to go somewhere.
+ */
+const LinkRow = styled(Row).attrs({ as: 'button', type: 'button' })`
+    width: 100%;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: default;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid ${props => props.theme.skin.accent};
+        outline-offset: -2px;
+    }
+
+    &:first-child {
+        border-top-left-radius: inherit;
+        border-top-right-radius: inherit;
+    }
+
+    &:last-child {
+        border-bottom-left-radius: inherit;
+        border-bottom-right-radius: inherit;
+    }
 `
 
-const SectionsColumn = styled.div`
+/**
+ * Color of what is shown at the end of a row to say it goes somewhere.
+ */
+const Faint = styled.span`
+    display: inline-flex;
+    flex: none;
+    color: ${props => props.theme.skin.textTertiary};
+`
+
+/**
+ * Row holding a control that takes up the whole width of the group.
+ */
+const ControlRow = styled(Row)`
+    min-height: 0;
+    padding-top: 10px;
+    padding-bottom: 10px;
+`
+
+/**
+ * The app's icon, shown beside its name.
+ */
+const AppIcon = styled.img`
+    flex: none;
+    width: 28px;
+    height: 28px;
+`
+
+/**
+ * Holds the button for quitting the app, at the end of the page.
+ */
+const QuitRow = styled.div`
+    margin: 14px 16px 0;
+`
+
+/**
+ * Choices that belong to the row above them (the Windows look).
+ */
+const Choices = styled.div`
     display: flex;
     flex-direction: column;
-    width: var(--sections-column-width);
-    height: 100%;
+    gap: 8px;
+    padding: 6px 16px 14px 48px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(0, 0, 0, 0.12);
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    input {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        color-scheme: dark;
+        accent-color: ${props => props.theme.skin.accent};
+    }
+
+    small {
+        color: ${props => props.theme.skin.textSecondary};
+        font-size: 12px;
+        line-height: 16px;
+    }
 `
 
-const SettingsColumn = styled.div`
-    flex-grow: 1;
-    flex-basis: 400px;
-    overflow-y: auto;
-`
-
-const Row = styled.div`
+/**
+ * Choices that belong to another choice, set in from it.
+ */
+const NestedChoices = styled.div`
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
+    gap: 8px;
+    padding-left: 28px;
 `
 
-const ProductTitle = styled.h1`
-    font-family: Roboto, sans-serif;
-    font-size: 25px;
-    font-weight: normal;
-    letter-spacing: 0.15px;
-    color: white;
-`
-
-const SettingsHeader = styled.h2`
-    font-family: Roboto, sans-serif;
-    font-size: 20px;
-    font-weight: normal;
-    letter-spacing: 0.15px;
-    color: white;
-`
-
-const Spacer = styled.div`
-    flex-grow: 1;
-`
-
-const SettingsContainer = styled.div`
-    --top-padding: 75px;
-    --sections-column-width: 200px;
-    --settings-column-width: 400px;
-    display: flex;
-    flex-direction: row;
-    height: 100%;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    right: 0;
-    position: absolute;
-`
-
-const QuitButton = styled.button`
-    text-decoration: none;
-    appearance: none;
-    outline: none;
-    cursor: pointer;
-    margin: 20px 0;
-    background: transparent;
-    border: 1px solid red;
-    border-radius: 5px;
-    color: red;
-    padding: 8px 17px;
-    font-family: Roboto, sans-serif;
-    font-size: 16px;
-    font-weight: normal;
-    letter-spacing: 0.15px;
-`
-
-const BackButton = styled.button`
-    --button-color: #0075ff;
-    text-decoration: none;
-    appearance: none;
-    outline: none;
-    cursor: pointer;
-    margin: 20px 0;
-    background: transparent;
-    border-width: 1px;
-    border-style: solid;
-    border-radius: 5px;
-    border-color: var(--button-color);
-    color: var(--button-color);
-    padding: 8px 17px;
-    font-family: Roboto, sans-serif;
-    font-size: 16px;
-    font-weight: normal;
-    letter-spacing: 0.15px;
-`
-
-interface SettingsSwitchProps {
-    label: string
+interface ChoiceProps {
+    /**
+     * Identifies the choice on the page
+     */
+    id: string
+    /**
+     * Whether one of several can be chosen (`radio`), or any number
+     */
+    type: 'radio' | 'checkbox'
     isChecked: boolean
     onChange: (isChecked: boolean) => void
-}
-
-const SettingsSwitch: React.FC<SettingsSwitchProps> = props => {
-    const { label, isChecked, onChange } = props
-    return (
-        <FormControl component="fieldset">
-            <FormControlLabel
-                control={
-                    <Switch
-                        checked={isChecked}
-                        onChange={(_, checked) => onChange(checked)}
-                        name={label}
-                        color="primary"
-                    />
-                }
-                label={label}
-                labelPlacement="top"
-            />
-        </FormControl>
-    )
-}
-
-const SliderContainer = styled.div`
-    width: 250px;
-    margin: 12px 16px 0;
-`
-
-interface FullDiskSizeSliderProps {
-    /**
-     * Size of full disk views, as a fraction of the space available to them
-     */
-    scale: number
-    onChange: (scale: number) => void
-    onChangeCommitted: (scale: number) => void
+    children: React.ReactNode
 }
 
 /**
- * Slider for how large full disk views are drawn on the desktop.
+ * Something to choose, with a box or a dot to tick in front of it.
  *
- * @param props - Props
- * @returns Slider with a label and description
+ * @param props - What is chosen, and what choosing it does
+ * @returns Choice with its label
  */
-const FullDiskSizeSlider: React.FC<FullDiskSizeSliderProps> = props => {
-    const { scale, onChange, onChangeCommitted } = props
-    return (
-        <SliderContainer>
-            <Typography id="full-disk-size-label" variant="body1">
-                Full disk size: {Math.round(scale * 100)}%
-            </Typography>
-            <Slider
-                aria-labelledby="full-disk-size-label"
-                color="primary"
-                min={MIN_FIT_SCALE * 100}
-                max={MAX_FIT_SCALE * 100}
-                step={5}
-                value={Math.round(scale * 100)}
-                onChange={(_, value) => onChange((value as number) / 100)}
-                onChangeCommitted={(_, value) => onChangeCommitted((value as number) / 100)}
-            />
-            <Typography variant="caption" color="textSecondary">
-                How much of the screen a full disk view of the Earth takes up. It is always kept
-                clear of the {process.platform === 'darwin' ? 'menu bar and Dock' : 'taskbar'}.
-            </Typography>
-        </SliderContainer>
-    )
-}
-
-const WallpaperTargetsContainer = styled.div`
-    width: 300px;
-    margin: 24px 16px 16px;
-`
-
-const DisplayChoicesContainer = styled.div`
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    margin-left: 28px;
-`
+const Choice: React.FC<ChoiceProps> = props => (
+    <label htmlFor={props.id}>
+        <input
+            id={props.id}
+            type={props.type}
+            checked={props.isChecked}
+            onChange={event => props.onChange(event.target.checked)}
+        />
+        {props.children}
+    </label>
+)
 
 /**
- * Get the name to show for a display.
+ * Get the name of a display.
  *
  * @param display - Display to name
  * @param index - Position of the display among the connected displays
- * @returns Name of the display, with its size to tell displays of the same kind apart
+ * @returns Name of the display
  */
 function getDisplayName(display: DisplayChoice, index: number): string {
-    const name = display.label !== '' ? display.label : `Display ${index + 1}`
-    return `${name} (${display.width} × ${display.height})`
+    return display.label !== '' ? display.label : `Display ${index + 1}`
+}
+
+/**
+ * Get the size of a display in words, which tells displays of the same kind
+ * apart.
+ *
+ * @param display - Display to describe
+ * @returns Size of the display
+ */
+function getDisplaySize(display: DisplayChoice): string {
+    return `${display.width} × ${display.height}`
+}
+
+/**
+ * Check whether there is anything to choose about where the wallpaper is shown.
+ *
+ * With a single display and no desktops, there is not.
+ *
+ * @param settings - Displays there are, and where the wallpaper is shown
+ * @returns Whether to offer the choice
+ */
+function hasTargetChoice(settings: DisplayTargetSettings): boolean {
+    const { mode, displays, hasDesktops } = settings
+    return hasDesktops || displays.length >= 2 || mode !== WallpaperTargetMode.all
 }
 
 interface WallpaperTargetsProps {
@@ -248,137 +243,174 @@ interface WallpaperTargetsProps {
 }
 
 /**
- * Settings for which displays and desktops the wallpaper is set on.
+ * Settings for which displays and desktops the wallpaper is set on, in the
+ * macOS look.
  *
  * @param props - Props
  * @returns Choice between everywhere and chosen displays, with the displays to choose from
  */
-const WallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
+const MacWallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
     const { settings, onChangeMode, onChangeDisplay, onShowOnCurrentDesktops } = props
     const { mode, displays, hasDesktops } = settings
-    // With a single display and no desktops, there is nothing to choose between
-    if (!hasDesktops && displays.length < 2 && mode === WallpaperTargetMode.all) {
-        return null
-    }
+    const isChoosing = mode === WallpaperTargetMode.selected
     return (
-        <WallpaperTargetsContainer>
-            <Typography id="wallpaper-targets-label" variant="body1">
-                Show on
-            </Typography>
-            <RadioGroup
-                aria-labelledby="wallpaper-targets-label"
-                value={mode}
-                onChange={(_, value) => onChangeMode(value as WallpaperTargetMode)}
-            >
-                <FormControlLabel
-                    value={WallpaperTargetMode.all}
-                    control={<Radio color="primary" size="small" />}
-                    label={
-                        <Typography variant="body2">
-                            {hasDesktops ? 'All displays and desktops' : 'All displays'}
-                        </Typography>
-                    }
-                />
-                <FormControlLabel
-                    value={WallpaperTargetMode.selected}
-                    control={<Radio color="primary" size="small" />}
-                    label={<Typography variant="body2">Only the ones I choose</Typography>}
-                />
-            </RadioGroup>
-            {mode === WallpaperTargetMode.selected && (
-                <DisplayChoicesContainer>
-                    {displays.map((display, i) => (
-                        <FormControlLabel
-                            key={display.id}
-                            control={
-                                <Checkbox
-                                    color="primary"
-                                    size="small"
-                                    checked={display.isEnabled}
-                                    onChange={(_, checked) => onChangeDisplay(display.id, checked)}
-                                />
-                            }
-                            label={
-                                <Typography variant="body2">
-                                    {getDisplayName(display, i)}
-                                </Typography>
-                            }
+        <>
+            <SectionLabel>Show on</SectionLabel>
+            <Group>
+                <ControlRow>
+                    <RowText>
+                        <Tabs
+                            label="Where to show the wallpaper"
+                            options={[
+                                {
+                                    id: WallpaperTargetMode.all,
+                                    label: hasDesktops
+                                        ? 'All displays and desktops'
+                                        : 'All displays'
+                                },
+                                {
+                                    id: WallpaperTargetMode.selected,
+                                    label: 'Only the ones I choose'
+                                }
+                            ]}
+                            value={mode}
+                            onChange={onChangeMode}
                         />
+                    </RowText>
+                </ControlRow>
+                {isChoosing &&
+                    displays.map((display, i) => (
+                        <Row key={display.id}>
+                            <DisplayIcon />
+                            <RowText>
+                                {getDisplayName(display, i)}
+                                <small>{getDisplaySize(display)}</small>
+                            </RowText>
+                            <Switch
+                                label={`Show on ${getDisplayName(display, i)}`}
+                                isChecked={display.isEnabled}
+                                onChange={isEnabled => onChangeDisplay(display.id, isEnabled)}
+                            />
+                        </Row>
                     ))}
-                    <Box my={0.5} />
-                    {hasDesktops ? (
-                        <>
-                            <Typography variant="caption" color="textSecondary">
-                                Only desktops (Spaces) already showing SpaceEye are kept up to date.
-                                To add the desktop you are on, pick a view or click below. To remove
-                                one, give it another wallpaper in System Settings.
-                            </Typography>
-                            <Box my={0.5} />
-                            <Button
-                                variant="outlined"
-                                color="primary"
-                                size="small"
-                                disabled={!displays.some(display => display.isEnabled)}
-                                onClick={onShowOnCurrentDesktops}
-                            >
-                                Show on this desktop
-                            </Button>
-                        </>
-                    ) : (
-                        <Typography variant="caption" color="textSecondary">
-                            A display that is turned off keeps the wallpaper it has until you choose
-                            another one for it.
-                        </Typography>
-                    )}
-                </DisplayChoicesContainer>
+                {isChoosing && hasDesktops && (
+                    <Row>
+                        <RowText>
+                            <small>Add the desktop you are on now</small>
+                        </RowText>
+                        <Button
+                            disabled={!displays.some(display => display.isEnabled)}
+                            onClick={onShowOnCurrentDesktops}
+                        >
+                            Show on this desktop
+                        </Button>
+                    </Row>
+                )}
+            </Group>
+            {isChoosing && (
+                <Footnote>
+                    {hasDesktops
+                        ? 'Only desktops (Spaces) already showing SpaceEye are kept up to date. ' +
+                          'To add the desktop you are on, pick a view or use the button above. ' +
+                          'To remove one, give it another wallpaper in System Settings.'
+                        : 'A display that is turned off keeps the wallpaper it has until you ' +
+                          'choose another one for it.'}
+                </Footnote>
             )}
-        </WallpaperTargetsContainer>
+        </>
     )
 }
 
-const AppIcon = styled.img`
-    width: 70px;
-    height: 70px;
-    margin-left: auto;
-    margin-right: auto;
-`
-
-interface AboutThisAppProps {
-    onClickDone: () => void
-    visible: boolean
-}
-
-const AboutThisApp: React.FC<AboutThisAppProps> = props => {
+/**
+ * Settings for which displays the wallpaper is set on, in the Windows look.
+ *
+ * @param props - Props
+ * @returns Choice between everywhere and chosen displays, with the displays to choose from
+ */
+const WindowsWallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
+    const { settings, onChangeMode, onChangeDisplay, onShowOnCurrentDesktops } = props
+    const { mode, displays, hasDesktops } = settings
+    const isChoosing = mode === WallpaperTargetMode.selected
+    const allLabel = hasDesktops ? 'All displays and desktops' : 'All displays'
     return (
-        <Dialog open={props.visible} style={{ userSelect: 'none', textAlign: 'center' }}>
-            <DialogContent>
-                <AppIcon src={infoIcon} alt="SpaceEye icon" />
-                <Typography variant="h6">SpaceEye</Typography>
-                <Typography variant="body2" style={{ userSelect: 'text' }}>
-                    Version {APP_VERSION}
-                </Typography>
-                <Typography variant="body2">Copyright &copy; 2020 Michael Galliers</Typography>
-                <Typography variant="body2">License: {APP_LICENSE}</Typography>
-                <Link
-                    component="button"
-                    variant="body2"
-                    onClick={() => shell.openExternal(APP_BUGS_URL)}
+        <Group>
+            <Row>
+                <DisplayIcon size={18} />
+                <RowText>
+                    Show on
+                    <small>{isChoosing ? 'Only the displays I choose' : allLabel}</small>
+                </RowText>
+            </Row>
+            <Choices role="radiogroup" aria-label="Where to show the wallpaper">
+                <Choice
+                    id="wallpaper-targets-all"
+                    type="radio"
+                    isChecked={!isChoosing}
+                    onChange={() => onChangeMode(WallpaperTargetMode.all)}
                 >
-                    Report bugs
-                </Link>
-                <DialogActions>
-                    <Button
-                        onClick={() =>
-                            shell.openPath(path.join(process.resourcesPath, 'legal_notices.txt'))
-                        }
-                    >
-                        Acknowledgements
-                    </Button>
-                    <Button onClick={props.onClickDone}>Done</Button>
-                </DialogActions>
-            </DialogContent>
-        </Dialog>
+                    {allLabel}
+                </Choice>
+                <Choice
+                    id="wallpaper-targets-selected"
+                    type="radio"
+                    isChecked={isChoosing}
+                    onChange={() => onChangeMode(WallpaperTargetMode.selected)}
+                >
+                    Only the ones I choose
+                </Choice>
+                {isChoosing && (
+                    <NestedChoices>
+                        {displays.map((display, i) => (
+                            <Choice
+                                key={display.id}
+                                id={`wallpaper-target-display-${display.id}`}
+                                type="checkbox"
+                                isChecked={display.isEnabled}
+                                onChange={isEnabled => onChangeDisplay(display.id, isEnabled)}
+                            >
+                                {getDisplayName(display, i)} ({getDisplaySize(display)})
+                            </Choice>
+                        ))}
+                        {hasDesktops ? (
+                            <>
+                                <small>
+                                    Only desktops already showing SpaceEye are kept up to date. To
+                                    add the desktop you are on, pick a view or use the button below.
+                                </small>
+                                <div>
+                                    <Button
+                                        disabled={!displays.some(display => display.isEnabled)}
+                                        onClick={onShowOnCurrentDesktops}
+                                    >
+                                        Show on this desktop
+                                    </Button>
+                                </div>
+                            </>
+                        ) : (
+                            <small>
+                                A display that is turned off keeps the wallpaper it has until you
+                                choose another one for it.
+                            </small>
+                        )}
+                    </NestedChoices>
+                )}
+            </Choices>
+        </Group>
     )
+}
+
+/**
+ * Open the list of the open source software the app is built with.
+ */
+function openAcknowledgements(): void {
+    shell.openPath(path.join(process.resourcesPath, 'legal_notices.txt'))
+}
+
+/**
+ * Open the page for reporting a bug.
+ */
+function openBugReports(): void {
+    shell.openExternal(APP_BUGS_URL)
 }
 
 interface SettingsProps {
@@ -391,106 +423,215 @@ interface SettingsProps {
     onChangeTargetMode: (mode: WallpaperTargetMode) => void
     onChangeDisplayEnabled: (displayId: number, isEnabled: boolean) => void
     onShowOnCurrentDesktops: () => void
-    openAboutApp: () => void
-    closeAboutApp: () => void
     shouldStartOnLogin: boolean
     autoUpdate: boolean
     fullDiskScale: number
     displayTargets: DisplayTargetSettings
-    aboutAppVisible: boolean
 }
 
-const Settings: React.FC<SettingsProps> = props => {
-    const {
-        onClickBack,
-        onClickQuit,
-        onClickStartOnLoginSwitch,
-        onClickAutoUpdateSwitch,
-        onChangeFullDiskScale,
-        onCommitFullDiskScale,
-        onChangeTargetMode,
-        onChangeDisplayEnabled,
-        onShowOnCurrentDesktops,
-        openAboutApp,
-        closeAboutApp,
-        shouldStartOnLogin,
-        autoUpdate,
-        fullDiskScale,
-        displayTargets,
-        aboutAppVisible
-    } = props
+/**
+ * Slider for how large full disk views are drawn on the desktop.
+ *
+ * @param props - Size of full disk views, and what changing it does
+ * @returns Slider
+ */
+const FullDiskSizeSlider: React.FC<Pick<
+    SettingsProps,
+    'fullDiskScale' | 'onChangeFullDiskScale' | 'onCommitFullDiskScale'
+>> = props => (
+    <Slider
+        label="Size of full disk views"
+        min={MIN_FIT_SCALE * 100}
+        max={MAX_FIT_SCALE * 100}
+        step={5}
+        value={Math.round(props.fullDiskScale * 100)}
+        onChange={value => props.onChangeFullDiskScale(value / 100)}
+        onChangeCommitted={value => props.onCommitFullDiskScale(value / 100)}
+    />
+)
 
-    return (
-        <SettingsContainer>
-            <SectionsContainer>
-                <SectionsColumn>
-                    <Box my={1} />
-                    <Grid container direction="row" justify="center">
-                        <Typography variant="h5">SpaceEye</Typography>
-                    </Grid>
-                    <Box my={1} />
-                    <Grid container direction="row" justify="center">
-                        <Button variant="outlined" color="primary" onClick={onClickBack}>
-                            Back
-                        </Button>
-                    </Grid>
-                    <Spacer />
-                    <Grid container direction="column" justify="center" alignItems="center">
-                        <Link
-                            component="button"
-                            variant="body2"
-                            color="textSecondary"
-                            onClick={openAboutApp}
-                        >
-                            About
-                        </Link>
-                        <Box my={0.5} />
-                        <Button variant="outlined" color="secondary" onClick={onClickQuit}>
-                            Quit
-                        </Button>
-                    </Grid>
-                    <Box my={1} />
-                </SectionsColumn>
-            </SectionsContainer>
-            <SettingsColumn>
-                <Box my={2} />
-                <Grid container direction="row" justify="center">
-                    <Typography variant="h6">Settings</Typography>
-                </Grid>
-                <Box my={2} mx={1}>
-                    <Divider variant="fullWidth" />
-                </Box>
-                <Grid container direction="column" justify="flex-start" alignContent="flex-start">
-                    <SettingsSwitch
-                        isChecked={shouldStartOnLogin}
-                        onChange={onClickStartOnLoginSwitch}
-                        label="Start on Login"
+/**
+ * The settings, in the macOS look: groups of rows under headings.
+ *
+ * @param props - Settings, and what changing them does
+ * @returns Contents of the settings page
+ */
+const MacSettings: React.FC<SettingsProps> = props => (
+    <>
+        <SectionLabel>General</SectionLabel>
+        <Group>
+            <Row>
+                <RowText>Start at login</RowText>
+                <Switch
+                    label="Start at login"
+                    isChecked={props.shouldStartOnLogin}
+                    onChange={props.onClickStartOnLoginSwitch}
+                />
+            </Row>
+            {/* Not offered if downloaded from an app store, which does the updating */}
+            {!IS_STORE_BUILD && (
+                <Row>
+                    <RowText>Update automatically</RowText>
+                    <Switch
+                        label="Update automatically"
+                        isChecked={props.autoUpdate}
+                        onChange={props.onClickAutoUpdateSwitch}
                     />
-                    {/* Don't show auto-update option if downloaded from an app store */}
-                    {!process.mas && !process.windowsStore && (
-                        <SettingsSwitch
-                            isChecked={autoUpdate}
-                            onChange={onClickAutoUpdateSwitch}
-                            label="Auto update"
-                        />
-                    )}
-                    <FullDiskSizeSlider
-                        scale={fullDiskScale}
-                        onChange={onChangeFullDiskScale}
-                        onChangeCommitted={onCommitFullDiskScale}
+                </Row>
+            )}
+        </Group>
+
+        <SectionLabel>Full disk views</SectionLabel>
+        <Group>
+            <Row>
+                <RowText>Size on screen</RowText>
+                <RowValue>{Math.round(props.fullDiskScale * 100)}%</RowValue>
+            </Row>
+            <ControlRow>
+                <FullDiskSizeSlider {...props} />
+            </ControlRow>
+        </Group>
+        <Footnote>
+            How much of the screen a full disk view of the Earth takes up. It always stays clear of
+            the menu bar and Dock.
+        </Footnote>
+
+        {hasTargetChoice(props.displayTargets) && (
+            <MacWallpaperTargets
+                settings={props.displayTargets}
+                onChangeMode={props.onChangeTargetMode}
+                onChangeDisplay={props.onChangeDisplayEnabled}
+                onShowOnCurrentDesktops={props.onShowOnCurrentDesktops}
+            />
+        )}
+
+        <SectionLabel>About</SectionLabel>
+        <Group>
+            <Row>
+                <AppIcon src={infoIcon} alt="" />
+                <RowText>SpaceEye</RowText>
+                <RowValue style={{ userSelect: 'text' }}>Version {APP_VERSION}</RowValue>
+            </Row>
+            <LinkRow onClick={openAcknowledgements}>
+                <RowText>Acknowledgements</RowText>
+                <Faint>
+                    <ChevronRightIcon size={14} />
+                </Faint>
+            </LinkRow>
+            <LinkRow onClick={openBugReports}>
+                <RowText>Report a bug</RowText>
+                <Faint>
+                    <ChevronRightIcon size={14} />
+                </Faint>
+            </LinkRow>
+        </Group>
+        <Footnote>Copyright &copy; 2020 Michael Galliers. {APP_LICENSE} License.</Footnote>
+
+        <QuitRow>
+            <Button fullWidth large onClick={props.onClickQuit}>
+                Quit SpaceEye
+            </Button>
+        </QuitRow>
+    </>
+)
+
+/**
+ * The settings, in the Windows look: a card for each setting.
+ *
+ * @param props - Settings, and what changing them does
+ * @returns Contents of the settings page
+ */
+const WindowsSettings: React.FC<SettingsProps> = props => (
+    <>
+        <Group>
+            <Row>
+                <PowerIcon size={18} />
+                <RowText>
+                    Start with Windows
+                    <small>Open SpaceEye when you sign in</small>
+                </RowText>
+                <Switch
+                    label="Start with Windows"
+                    isChecked={props.shouldStartOnLogin}
+                    onChange={props.onClickStartOnLoginSwitch}
+                />
+            </Row>
+        </Group>
+        {/* Not offered if downloaded from an app store, which does the updating */}
+        {!IS_STORE_BUILD && (
+            <Group>
+                <Row>
+                    <RefreshIcon size={18} />
+                    <RowText>
+                        Update automatically
+                        <small>Install new versions in the background</small>
+                    </RowText>
+                    <Switch
+                        label="Update automatically"
+                        isChecked={props.autoUpdate}
+                        onChange={props.onClickAutoUpdateSwitch}
                     />
-                    <WallpaperTargets
-                        settings={displayTargets}
-                        onChangeMode={onChangeTargetMode}
-                        onChangeDisplay={onChangeDisplayEnabled}
-                        onShowOnCurrentDesktops={onShowOnCurrentDesktops}
-                    />
-                </Grid>
-            </SettingsColumn>
-            <AboutThisApp onClickDone={closeAboutApp} visible={aboutAppVisible} />
-        </SettingsContainer>
-    )
-}
+                </Row>
+            </Group>
+        )}
+        <Group>
+            <Row>
+                <GlobeIcon size={18} />
+                <RowText>
+                    Full disk size
+                    <small>How much of the screen the Earth fills</small>
+                </RowText>
+                <RowValue>{Math.round(props.fullDiskScale * 100)}%</RowValue>
+                <div style={{ display: 'flex', flex: 'none', width: 110 }}>
+                    <FullDiskSizeSlider {...props} />
+                </div>
+            </Row>
+        </Group>
+        {hasTargetChoice(props.displayTargets) && (
+            <WindowsWallpaperTargets
+                settings={props.displayTargets}
+                onChangeMode={props.onChangeTargetMode}
+                onChangeDisplay={props.onChangeDisplayEnabled}
+                onShowOnCurrentDesktops={props.onShowOnCurrentDesktops}
+            />
+        )}
+        <Group>
+            <Row>
+                <InfoCircleIcon size={18} />
+                <RowText>
+                    About SpaceEye
+                    <small style={{ userSelect: 'text' }}>
+                        Version {APP_VERSION} · {APP_LICENSE} License · &copy; 2020 Michael Galliers
+                    </small>
+                </RowText>
+            </Row>
+            <Row style={{ minHeight: 0, gap: 8, justifyContent: 'flex-end' }}>
+                <Button onClick={openAcknowledgements}>Acknowledgements</Button>
+                <Button onClick={openBugReports}>Report a bug</Button>
+            </Row>
+        </Group>
+        <QuitRow>
+            <Button fullWidth onClick={props.onClickQuit}>
+                Quit SpaceEye
+            </Button>
+        </QuitRow>
+    </>
+)
+
+/**
+ * The settings page.
+ *
+ * @param props - Settings, and what changing them does
+ * @returns Settings page
+ */
+const Settings: React.FC<SettingsProps> = props => (
+    <Page>
+        <PageHeader title="Settings" onBack={props.onClickBack} />
+        <PageBody>
+            {SKIN.name === 'mac' ? <MacSettings {...props} /> : <WindowsSettings {...props} />}
+        </PageBody>
+    </Page>
+)
 
 interface SettingsManagerState {
     backCLicked: boolean
@@ -499,7 +640,6 @@ interface SettingsManagerState {
     fullDiskScale: number
     displayTargets: DisplayTargetSettings
     isLoaded: boolean
-    aboutAppVisible: boolean
 }
 
 export default class SettingsManager extends React.Component<{}, SettingsManagerState> {
@@ -516,8 +656,7 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
             autoUpdate: false,
             fullDiskScale: DEFAULT_FIT_SCALE,
             displayTargets: { mode: WallpaperTargetMode.all, displays: [], hasDesktops: false },
-            isLoaded: false,
-            aboutAppVisible: false
+            isLoaded: false
         }
 
         this.onChangeStartOnLogin = this.onChangeStartOnLogin.bind(this)
@@ -596,7 +735,7 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
             return <Redirect to="/" />
         }
         if (!this.state.isLoaded) {
-            return <div />
+            return <Page />
         }
         return (
             <Settings
@@ -608,14 +747,11 @@ export default class SettingsManager extends React.Component<{}, SettingsManager
                 onChangeTargetMode={this.onChangeTargetMode}
                 onChangeDisplayEnabled={this.onChangeDisplayEnabled}
                 onShowOnCurrentDesktops={SettingsManager.onShowOnCurrentDesktops}
-                openAboutApp={() => this.setState({ aboutAppVisible: true })}
-                closeAboutApp={() => this.setState({ aboutAppVisible: false })}
                 shouldStartOnLogin={this.state.startOnLogin}
                 autoUpdate={this.state.autoUpdate}
                 fullDiskScale={this.state.fullDiskScale}
                 displayTargets={this.state.displayTargets}
                 onClickQuit={SettingsManager.onClickQuit}
-                aboutAppVisible={this.state.aboutAppVisible}
             />
         )
     }

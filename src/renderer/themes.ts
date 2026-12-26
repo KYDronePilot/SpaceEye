@@ -1,53 +1,73 @@
+import { createMuiTheme, Theme as MuiTheme } from '@material-ui/core/styles'
 import { DefaultTheme } from 'styled-components'
 
-export const DarkTheme: DefaultTheme = {
-    colors: {
-        background: 'rgb(34, 34, 34)',
-        headerBackground: 'rgb(30, 30, 30)',
-        foreground: 'white',
-        borderHighlight: 'rgb(0, 80, 196)',
-        main: '',
-        secondary: ''
-    },
+import { SKIN, SkinTheme } from './skin'
 
-    elevation: {
-        low: {
-            backgroundColor: 'rgb(41, 41, 41)',
-            boxShadow: '0 3px 10px rgba(0, 0, 0, 0.3)'
-        },
-        medium: {
-            backgroundColor: 'test',
-            boxShadow: 'test'
-        },
-        high: {
-            backgroundColor: 'test',
-            boxShadow: 'test'
-        }
-    }
+/**
+ * Theme of the app's own components.
+ */
+export const AppTheme: DefaultTheme = {
+    skin: SKIN
 }
 
-export const LightTheme: DefaultTheme = {
-    colors: {
-        background: 'rgb(230, 230, 230)',
-        headerBackground: 'rgb(230, 230, 230)',
-        foreground: 'black',
-        borderHighlight: 'rgb(0, 91, 215)',
-        main: '',
-        secondary: ''
-    },
-
-    elevation: {
-        low: {
-            backgroundColor: 'rgb(235, 235, 235)',
-            boxShadow: '0 3px 7px rgba(0, 0, 0, 0.3)'
+/**
+ * Make the Material UI components that are still in use (dialogs, sliders and
+ * the like) match a look.
+ *
+ * @param skin - Look to match
+ * @returns Material UI theme
+ */
+export function createMuiSkinTheme(skin: SkinTheme): MuiTheme {
+    return createMuiTheme({
+        palette: {
+            type: 'dark',
+            primary: {
+                main: skin.accent,
+                contrastText: skin.onAccent
+            },
+            text: {
+                primary: skin.text,
+                secondary: skin.textSecondary
+            }
         },
-        medium: {
-            backgroundColor: 'test',
-            boxShadow: 'test'
+        typography: {
+            fontFamily: skin.fontFamily,
+            allVariants: {
+                color: 'white'
+            },
+            button: {
+                // Labels are shown as written, rather than in capitals
+                textTransform: 'none'
+            }
         },
-        high: {
-            backgroundColor: 'test',
-            boxShadow: 'test'
+        shape: {
+            borderRadius: skin.name === 'mac' ? 8 : 4
+        },
+        overrides: {
+            MuiDialog: {
+                paper: {
+                    backgroundColor: skin.dialogFill,
+                    backgroundImage: 'none',
+                    borderRadius: skin.dialogRadius,
+                    border: `1px solid ${skin.separator}`,
+                    boxShadow: '0 18px 50px rgba(0, 0, 0, 0.55)',
+                    margin: 20
+                }
+            },
+            MuiBackdrop: {
+                root: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.45)'
+                }
+            },
+            MuiTooltip: {
+                tooltip: {
+                    backgroundColor: 'rgba(30, 30, 32, 0.96)',
+                    border: `1px solid ${skin.separator}`,
+                    fontSize: 12
+                }
+            }
         }
-    }
+    })
 }
+
+export const AppMuiTheme = createMuiSkinTheme(SKIN)
