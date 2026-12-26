@@ -13,6 +13,7 @@
         "test": "jest",
         "pack": "npm run build && electron-builder --dir",
         "dist": "gulp dist",
+        "dmg-background": "electron scripts/makeDmgBackground.js",
         "postinstall": "electron-builder install-app-deps"
     },
     "lint-staged": {

@@ -51,6 +51,19 @@ dmg:
   # The .icns made from the Icon Composer document stops at 256 pixels, so the disk image gets
   # the hand-drawn one, which has every size
   icon: node_modules/space-eye-icons/dist/mac_app.icns
+  # Picture behind the icons, with build/background@2x.png beside it for screens with twice the
+  # pixels. The window takes its size, 660 x 400. Both are made by scripts/makeDmgBackground.js,
+  # which draws the horizon the icons stand on: change where the icons are there as well.
+  background: build/background.png
+  iconSize: 112
+  iconTextSize: 13
+  contents:
+    - x: 180
+      y: 200
+    - x: 480
+      y: 200
+      type: link
+      path: /Applications
 mas:
   type: distribution
   entitlements: build/entitlements.mas.plist
