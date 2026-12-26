@@ -198,7 +198,8 @@ const Message = styled.div`
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    padding: 72px 40px 0;
+    /* The room at the bottom keeps the shadow of a button from being cut off */
+    padding: 72px 40px 24px;
     text-align: center;
     color: ${props => props.theme.skin.textSecondary};
 
