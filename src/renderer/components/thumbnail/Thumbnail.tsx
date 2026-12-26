@@ -116,12 +116,12 @@ const Picture = styled.div<IsSelectedStyleProps>`
 
     ${bySkin({
         mac: css`
-            height: 107px;
+            height: 125px;
             outline-width: 3px;
             box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
         `,
         windows: css`
-            height: 108px;
+            height: 126px;
             outline-width: 2px;
         `
     })}

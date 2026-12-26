@@ -8,9 +8,13 @@
 
 /**
  * Size of the window, in pixels.
+ *
+ * Wide enough for two views to a row in the gallery, at a size their 450 pixel
+ * wide thumbnails stay sharp at on a display with twice the pixels. Short
+ * enough to fit, with its margins, on a 768 pixel high screen with a taskbar.
  */
-export const WINDOW_WIDTH = 400
-export const WINDOW_HEIGHT = 716
+export const WINDOW_WIDTH = 460
+export const WINDOW_HEIGHT = 660
 
 /**
  * Least space, in pixels, to leave between the window and the edges of the
