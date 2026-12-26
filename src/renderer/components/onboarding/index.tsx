@@ -1,416 +1,408 @@
-import {
-    Box,
-    Button,
-    Dialog,
-    DialogContent,
-    DialogContentText,
-    DialogTitle,
-    Grid,
-    MobileStepper
-} from '@material-ui/core'
-import { KeyboardArrowLeft } from '@material-ui/icons'
 import { ipcRenderer as ipc } from 'electron-better-ipc'
 import * as React from 'react'
-import { FC } from 'react'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 
-import macosMenubar from '../../../img/macos_menubar_icon.png'
-import windowsAlwaysShowIcon from '../../../img/windows_always_show_icon.png'
-import windowsIconAppearance from '../../../img/windows_icon_appearance.png'
-import windowsMenubar from '../../../img/windows_menubar_icon.png'
-import windowsOverflow from '../../../img/windows_overflow_icon.png'
+import { DownloadedThumbnailIpc, DownloadThumbnailIpcRequest } from '../../../shared'
+import { RootSatelliteConfig } from '../../../shared/config_types'
+import { isFullDiskView } from '../../../shared/custom_views'
 import {
+    DOWNLOAD_THUMBNAIL_CHANNEL,
+    GET_CURRENT_VIEW_CHANNEL,
+    GET_SATELLITE_CONFIG_CHANNEL,
     OPEN_WINDOWS_ICON_SETTINGS,
     SET_AUTO_UPDATE,
     SET_START_ON_LOGIN
 } from '../../../shared/IpcDefinitions'
+import { bySkin, macGlass, SKIN } from '../../skin'
+import { Button, Page } from '../ui/controls'
+import { Group, Row, RowText, Switch } from '../ui/form'
+import { ArrowUpIcon, PinIcon, PowerIcon, RefreshIcon } from '../ui/icons'
 
-const MenubarImg = styled.img`
-    width: 400px;
-    padding-bottom: 10px;
+/**
+ * Whether the app came from an app store, which then keeps it up to date.
+ */
+const IS_STORE_BUILD = process.mas === true || process.windowsStore === true
+
+/**
+ * Whether the app starts when the user logs in, unless they say otherwise.
+ *
+ * The Mac App Store only lets an app do so once the user has asked for it.
+ */
+const START_ON_LOGIN_DEFAULT = process.mas !== true
+
+/**
+ * Strip along the top of the window on macOS, pointing at the app's icon in
+ * the menu bar, which the window opens under.
+ */
+const MenuBarPointer = styled.div`
+    display: flex;
+    align-items: center;
+    /* The arrow at the end is right under the icon, which is above the end of the window */
+    justify-content: flex-end;
+    gap: 6px;
+    flex: none;
+    height: 38px;
+    padding-right: 11px;
+    background: ${props => props.theme.skin.accent};
+    color: ${props => props.theme.skin.onAccent};
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
 `
 
-interface OnboardingPageProps {
-    index: number
+const Content = styled.div`
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: ${bySkin({ mac: '22px 0 16px', windows: '20px 0 16px' })};
+`
+
+const Title = styled.h1`
+    margin: 0;
+    font-weight: 600;
+
+    ${bySkin({
+        mac: css`
+            padding: 0 28px;
+            font-size: 20px;
+            line-height: 25px;
+            text-align: center;
+        `,
+        windows: css`
+            padding: 0 20px;
+            font-size: 20px;
+            line-height: 28px;
+        `
+    })}
+`
+
+const Explanation = styled.p`
+    margin: 0;
+    color: ${props => props.theme.skin.textSecondary};
+    /* Keeps the last line from being a single word */
+    text-wrap: balance;
+
+    ${bySkin({
+        mac: css`
+            padding: 8px 28px 0;
+            text-align: center;
+            line-height: 18px;
+        `,
+        windows: css`
+            padding: 4px 20px 0;
+        `
+    })}
+`
+
+/**
+ * Picture of the view that is on the desktop, with its name.
+ */
+const Preview = styled.div`
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    background: #000000;
+    border-radius: ${bySkin({ mac: '16px', windows: '4px' })};
+
+    ${bySkin({
+        mac: css`
+            height: 220px;
+            margin: 18px 16px 0;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+        `,
+        windows: css`
+            height: 180px;
+            margin: 16px 16px 0;
+        `
+    })}
+`
+
+const PreviewImage = styled.img<{ showWhole: boolean }>`
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: ${props => (props.showWhole ? 'contain' : 'cover')};
+    padding: ${props => (props.showWhole ? '8px 0' : '0')};
+`
+
+const PreviewLabel = styled.div`
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 30px 14px 12px;
+    background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.74));
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+
+    small {
+        display: block;
+        font-size: 12px;
+        line-height: 15px;
+        font-weight: 500;
+        opacity: 0.78;
+    }
+`
+
+/**
+ * Button on the picture, which must stand out from whatever is in the picture.
+ */
+const PreviewButton = styled(Button)`
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+
+    ${bySkin({
+        mac: css`
+            ${macGlass}
+            background: rgba(40, 40, 44, 0.6);
+        `,
+        windows: css`
+            background: rgba(32, 32, 32, 0.82);
+            border-color: rgba(255, 255, 255, 0.12);
+
+            &:hover {
+                background: rgba(52, 52, 52, 0.9);
+            }
+        `
+    })}
+`
+
+const Settings = styled.div`
+    margin-top: ${bySkin({ mac: '16px', windows: '12px' })};
+`
+
+/**
+ * Pushes whatever follows it to the bottom of the window.
+ */
+const Spacer = styled.div`
+    flex: 1;
+    min-height: 16px;
+`
+
+const Actions = styled.div`
+    display: flex;
+    flex: none;
+    justify-content: ${bySkin({ mac: 'stretch', windows: 'flex-end' })};
+    padding: 0 16px;
+`
+
+/**
+ * The view on the desktop, as far as it is needed to show a picture of it.
+ */
+interface CurrentView {
+    satelliteName: string
+    viewName: string
+    isFullDisk: boolean
     /**
-     * Whether a view has already been set for the user
+     * Picture of the view, once it has been downloaded
      */
-    hasViewSet: boolean
-    next: () => void
-    previous: () => void
-    addPage: (page: OnboardingPage, index: number) => void
-    removePage: (page: OnboardingPage, index: number) => void
-}
-
-type OnboardingPage = FC<OnboardingPageProps>
-
-interface HowItWorksProps {
-    hasViewSet: boolean
+    image?: string
 }
 
 /**
- * Explanation of what SpaceEye does, which depends on whether a view could be
- * chosen for the user.
+ * Get the view that was put on the desktop for the user, with a picture of it.
  *
- * @param props - Props
- * @returns Explanation of what SpaceEye does
+ * @param hasViewSet - Whether a view was set for the user
+ * @returns The view, once it is known
  */
-const HowItWorks: FC<HowItWorksProps> = props => (
-    <DialogContentText>
-        {props.hasViewSet
-            ? 'SpaceEye is setting your desktop background to a live view of the Earth, chosen ' +
-              'based on your time zone. It keeps the view up to date in the background, and you ' +
-              'can pick a different one at any time.'
-            : 'Once you select a view, SpaceEye runs in the background, continually updating ' +
-              'to the latest imagery.'}
-    </DialogContentText>
-)
+function useCurrentView(hasViewSet: boolean): CurrentView | undefined {
+    const [currentView, setCurrentView] = React.useState<CurrentView | undefined>(undefined)
 
-const IntroductionMac: OnboardingPage = props => {
-    return (
-        <>
-            <DialogTitle>Welcome to SpaceEye!</DialogTitle>
-            <DialogContent>
-                <HowItWorks hasViewSet={props.hasViewSet} />
-                <DialogContentText>
-                    To access this window, click the globe icon in your menu bar, as shown below:
-                </DialogContentText>
-                <div style={{ textAlign: 'center' }}>
-                    <MenubarImg src={macosMenubar} />
-                </div>
-                <div style={{ textAlign: 'center' }}>
-                    <Button variant="contained" color="primary" onClick={props.next}>
-                        Got it!
-                    </Button>
-                </div>
-            </DialogContent>
-        </>
-    )
+    React.useEffect(() => {
+        if (!hasViewSet) {
+            return undefined
+        }
+        let isCurrent = true
+        const load = async () => {
+            const [config, viewId] = await Promise.all([
+                ipc.callMain<void, RootSatelliteConfig | undefined>(GET_SATELLITE_CONFIG_CHANNEL),
+                ipc.callMain<void, number | undefined>(GET_CURRENT_VIEW_CHANNEL)
+            ])
+            if (!isCurrent || config === undefined || viewId === undefined) {
+                return
+            }
+            for (const satellite of config.satellites) {
+                const view = satellite.views.find(candidate => candidate.id === viewId)
+                if (view !== undefined) {
+                    const details = {
+                        satelliteName: satellite.name,
+                        viewName: view.name,
+                        isFullDisk: isFullDiskView(view)
+                    }
+                    setCurrentView(details)
+                    const thumbnail = view.imageSources.find(source => source.isThumbnail)
+                    if (thumbnail === undefined) {
+                        return
+                    }
+                    // eslint-disable-next-line no-await-in-loop
+                    const response = await ipc.callMain<
+                        DownloadThumbnailIpcRequest,
+                        DownloadedThumbnailIpc
+                    >(DOWNLOAD_THUMBNAIL_CHANNEL, { url: thumbnail.url })
+                    if (isCurrent && response.dataUrl !== undefined) {
+                        setCurrentView({ ...details, image: response.dataUrl })
+                    }
+                    return
+                }
+            }
+        }
+        load()
+        return () => {
+            isCurrent = false
+        }
+    }, [hasViewSet])
+
+    return currentView
 }
 
-const IntroductionWindows: OnboardingPage = props => {
-    return (
-        <>
-            <DialogTitle>Welcome to SpaceEye!</DialogTitle>
-            <DialogContent>
-                <HowItWorks hasViewSet={props.hasViewSet} />
-                <DialogContentText>
-                    To access this window, click the globe icon in the notification area of your
-                    taskbar, as shown below:
-                </DialogContentText>
-                <div style={{ textAlign: 'center' }}>
-                    <MenubarImg src={windowsMenubar} />
-                </div>
-                <div style={{ textAlign: 'center' }}>
-                    <Button variant="contained" color="primary" onClick={props.next}>
-                        Got it!
-                    </Button>
-                </div>
-            </DialogContent>
-        </>
-    )
-}
-
-const WindowsAlwaysShowIconTutorial: OnboardingPage = props => {
-    return (
-        <>
-            <DialogContent>
-                <DialogContentText>
-                    Click below to open the Windows Taskbar settings:
-                </DialogContentText>
-                <div style={{ textAlign: 'center' }}>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={() => ipc.callMain(OPEN_WINDOWS_ICON_SETTINGS)}
-                    >
-                        Open taskbar settings
-                    </Button>
-                </div>
-                <Box my={1.5} />
-                <DialogContentText>
-                    Scroll down until you see the button &quot;Select which icons appear on the
-                    taskbar&quot; and click on it:
-                </DialogContentText>
-                <div style={{ textAlign: 'center' }}>
-                    <MenubarImg src={windowsIconAppearance} />
-                </div>
-                <DialogContentText>
-                    Find &quot;SpaceEye&quot; in the list and turn it on:
-                </DialogContentText>
-                <div style={{ textAlign: 'center' }}>
-                    <MenubarImg src={windowsAlwaysShowIcon} />
-                </div>
-                <div style={{ textAlign: 'center' }}>
-                    <Button variant="contained" color="primary" onClick={props.next}>
-                        Next
-                    </Button>
-                </div>
-            </DialogContent>
-        </>
-    )
-}
-
-const WindowsHiddenIconExplanation: OnboardingPage = props => {
-    return (
-        <>
-            <DialogTitle>Configure SpaceEye to always be in the taskbar?</DialogTitle>
-            <DialogContent>
-                <DialogContentText>
-                    By default, Windows hides the SpaceEye icon after a few minutes and moves it to
-                    the overflow area, accessible by clicking the arrow (^), as shown below:
-                </DialogContentText>
-                <div style={{ textAlign: 'center' }}>
-                    <MenubarImg src={windowsOverflow} />
-                </div>
-                <DialogContentText>
-                    Would you like to configure the SpaceEye icon to always be in the taskbar?
-                </DialogContentText>
-                <Grid container direction="column" justify="center" alignItems="center">
-                    <Box my={0.5} />
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={() => {
-                            props.addPage(WindowsAlwaysShowIconTutorial, props.index + 1)
-                            props.next()
-                        }}
-                    >
-                        Yes
-                    </Button>
-                    <Box my={0.5} />
-                    <Button
-                        variant="text"
-                        color="default"
-                        onClick={() => {
-                            props.removePage(WindowsAlwaysShowIconTutorial, props.index + 1)
-                            props.next()
-                        }}
-                    >
-                        No, thanks
-                    </Button>
-                </Grid>
-            </DialogContent>
-        </>
-    )
-}
-
-const AllowStartOnLoginPage: OnboardingPage = props => {
-    return (
-        <>
-            <DialogTitle>Allow SpaceEye to start automatically?</DialogTitle>
-            <DialogContent>
-                <DialogContentText>
-                    If you have to restart your computer or log out/log back in, SpaceEye can
-                    automatically start and continue running in the background.
-                </DialogContentText>
-                <Grid container direction="column" justify="center" alignItems="center">
-                    <Box my={0.5} />
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={() => {
-                            ipc.callMain<boolean>(SET_START_ON_LOGIN, true)
-                            props.next()
-                        }}
-                    >
-                        Yes
-                    </Button>
-                    <Box my={0.5} />
-                    <Button
-                        variant="text"
-                        color="default"
-                        onClick={() => {
-                            ipc.callMain<boolean>(SET_START_ON_LOGIN, false)
-                            props.next()
-                        }}
-                    >
-                        No, thanks
-                    </Button>
-                </Grid>
-            </DialogContent>
-        </>
-    )
-}
-
-const AllowAutoUpdatePage: OnboardingPage = props => {
-    return (
-        <>
-            <DialogTitle>Allow SpaceEye to update automatically?</DialogTitle>
-            <DialogContent>
-                <DialogContentText>
-                    SpaceEye can automatically download and update to its latest version in the
-                    background while running.
-                </DialogContentText>
-                <DialogContentText>
-                    Otherwise, SpaceEye will still download updates, but you will be prompted on
-                    whether to install them.
-                </DialogContentText>
-                <Grid container direction="column" justify="center" alignItems="center">
-                    <Box my={0.5} />
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={() => {
-                            ipc.callMain<boolean>(SET_AUTO_UPDATE, true)
-                            props.next()
-                        }}
-                    >
-                        Allow automatic updates
-                    </Button>
-                    <Box my={0.5} />
-                    <Button
-                        variant="text"
-                        color="default"
-                        onClick={() => {
-                            ipc.callMain<boolean>(SET_AUTO_UPDATE, false)
-                            props.next()
-                        }}
-                    >
-                        Notify me of updates
-                    </Button>
-                </Grid>
-            </DialogContent>
-        </>
-    )
-}
-
-const GetStartedPage: OnboardingPage = props => {
-    return (
-        <>
-            <DialogTitle>That&lsquo;s it!</DialogTitle>
-            <DialogContent>
-                <Box textAlign="center" mx={10} mt={1} mb={3}>
-                    <Button variant="contained" color="primary" onClick={props.next}>
-                        Get Started
-                    </Button>
-                </Box>
-            </DialogContent>
-        </>
-    )
-}
-
-const MAC_BASE_PAGES: OnboardingPage[] = [IntroductionMac, AllowStartOnLoginPage, GetStartedPage]
-const WINDOWS_BASE_PAGES: OnboardingPage[] = [
-    IntroductionWindows,
-    WindowsHiddenIconExplanation,
-    AllowStartOnLoginPage,
-    GetStartedPage
-]
-
-export interface OnboardingHOCProps {
-    show: boolean
+export interface FirstRunProps {
     /**
      * Whether a view has already been set for the user
      */
     hasViewSet: boolean
+    /**
+     * Called when the user is done with the page
+     */
     onComplete: () => void
 }
 
-export interface OnboardingHOCState {
-    currentIndex: number
-    pages: OnboardingPage[]
+/**
+ * Page a new user sees the first time the window opens: what the app has done
+ * to their desktop, where to find the app again, and the two things it would
+ * like to do on its own.
+ *
+ * @param props - Whether a view was set for the user, and what to do when they are done
+ * @returns First run page
+ */
+const FirstRun: React.FC<FirstRunProps> = props => {
+    const { hasViewSet, onComplete } = props
+    const isMac = SKIN.name === 'mac'
+    const [startOnLogin, setStartOnLogin] = React.useState(START_ON_LOGIN_DEFAULT)
+    const [autoUpdate, setAutoUpdate] = React.useState(true)
+    const currentView = useCurrentView(hasViewSet)
+
+    /**
+     * Save the user's choices, and move on to the views.
+     */
+    const finish = async () => {
+        await ipc.callMain<boolean>(SET_START_ON_LOGIN, startOnLogin)
+        // Builds from an app store are kept up to date by the store
+        if (!IS_STORE_BUILD) {
+            await ipc.callMain<boolean>(SET_AUTO_UPDATE, autoUpdate)
+        }
+        onComplete()
+    }
+
+    return (
+        <Page>
+            {isMac && (
+                <MenuBarPointer>
+                    SpaceEye lives up here, in your menu bar
+                    <ArrowUpIcon size={14} />
+                </MenuBarPointer>
+            )}
+            <Content>
+                <Title>{hasViewSet ? 'Your desktop is now live' : 'Welcome to SpaceEye'}</Title>
+                <Explanation>
+                    {hasViewSet
+                        ? 'SpaceEye picked a view of the Earth for your time zone and keeps it ' +
+                          'up to date in the background. Change it any time.'
+                        : 'Pick a view of the Earth, and SpaceEye keeps it on your desktop, ' +
+                          'always up to date with the latest image from space.'}
+                </Explanation>
+                {hasViewSet && (
+                    <Preview>
+                        {currentView?.image !== undefined && (
+                            <PreviewImage
+                                src={currentView.image}
+                                alt=""
+                                showWhole={currentView.isFullDisk}
+                            />
+                        )}
+                        {currentView !== undefined && (
+                            <PreviewLabel>
+                                {isMac && <small>{currentView.satelliteName}</small>}
+                                {currentView.viewName}
+                                {!isMac && <small>{currentView.satelliteName}</small>}
+                            </PreviewLabel>
+                        )}
+                        <PreviewButton onClick={finish}>Choose another</PreviewButton>
+                    </Preview>
+                )}
+                <Settings>
+                    <Group>
+                        <Row>
+                            {!isMac && <PowerIcon size={18} />}
+                            <RowText>
+                                {isMac ? 'Start at login' : 'Start with Windows'}
+                                <small>Keep the view live after a restart</small>
+                            </RowText>
+                            <Switch
+                                label={isMac ? 'Start at login' : 'Start with Windows'}
+                                isChecked={startOnLogin}
+                                onChange={setStartOnLogin}
+                            />
+                        </Row>
+                        {isMac && !IS_STORE_BUILD && (
+                            <Row>
+                                <RowText>
+                                    Update automatically
+                                    <small>Otherwise you are asked before each update</small>
+                                </RowText>
+                                <Switch
+                                    label="Update automatically"
+                                    isChecked={autoUpdate}
+                                    onChange={setAutoUpdate}
+                                />
+                            </Row>
+                        )}
+                    </Group>
+                    {!isMac && !IS_STORE_BUILD && (
+                        <Group>
+                            <Row>
+                                <RefreshIcon size={18} />
+                                <RowText>
+                                    Update automatically
+                                    <small>Otherwise you are asked before each update</small>
+                                </RowText>
+                                <Switch
+                                    label="Update automatically"
+                                    isChecked={autoUpdate}
+                                    onChange={setAutoUpdate}
+                                />
+                            </Row>
+                        </Group>
+                    )}
+                    {!isMac && (
+                        <Group>
+                            <Row>
+                                <PinIcon size={18} />
+                                <RowText>
+                                    Keep the icon in view
+                                    <small>Windows tucks new icons behind the ^ arrow</small>
+                                </RowText>
+                                <Button onClick={() => ipc.callMain(OPEN_WINDOWS_ICON_SETTINGS)}>
+                                    Taskbar settings
+                                </Button>
+                            </Row>
+                        </Group>
+                    )}
+                </Settings>
+                <Spacer />
+                <Actions>
+                    <Button variant="primary" large fullWidth={isMac} onClick={finish}>
+                        {isMac ? 'Get Started' : 'Get started'}
+                    </Button>
+                </Actions>
+            </Content>
+        </Page>
+    )
 }
 
-export default class OnboardingHOC extends React.Component<OnboardingHOCProps, OnboardingHOCState> {
-    constructor(props: OnboardingHOCProps) {
-        super(props)
-
-        let pages = process.platform !== 'win32' ? MAC_BASE_PAGES : WINDOWS_BASE_PAGES
-        pages = [...pages]
-        // Add auto update page if GitHub download
-        if (process.mas !== true && process.windowsStore !== true) {
-            pages.splice(pages.length - 1, 0, AllowAutoUpdatePage)
-        }
-
-        this.state = {
-            currentIndex: 0,
-            pages
-        }
-        this.count = this.count.bind(this)
-        this.decrement = this.decrement.bind(this)
-        this.increment = this.increment.bind(this)
-        this.addPage = this.addPage.bind(this)
-        this.removePage = this.removePage.bind(this)
-    }
-
-    private count(): number {
-        return this.state.pages.length
-    }
-
-    private decrement() {
-        this.setState(state => ({ currentIndex: Math.max(0, state.currentIndex - 1) }))
-    }
-
-    private increment() {
-        // Complete if on last page
-        if (this.state.currentIndex === this.count() - 1) {
-            this.props.onComplete()
-            return
-        }
-        this.setState(state => ({
-            currentIndex: state.currentIndex + 1
-        }))
-    }
-
-    private addPage(page: OnboardingPage, index: number) {
-        if (this.state.pages[index] === page) {
-            return
-        }
-        this.setState(state => {
-            state.pages.splice(index, 0, page)
-            return {
-                pages: state.pages
-            }
-        })
-    }
-
-    private removePage(page: OnboardingPage, index: number) {
-        if (this.state.pages[index] !== page) {
-            return
-        }
-        this.setState(state => {
-            state.pages.splice(index, 1)
-            return {
-                pages: state.pages
-            }
-        })
-    }
-
-    public render(): React.ReactNode {
-        return (
-            <Dialog open={this.props.show} style={{ userSelect: 'none' }}>
-                {this.state.pages
-                    .filter((_, index) => this.state.currentIndex === index)
-                    .map(Page => (
-                        <Page
-                            index={this.state.currentIndex}
-                            hasViewSet={this.props.hasViewSet}
-                            next={this.increment}
-                            previous={this.decrement}
-                            key={this.state.currentIndex}
-                            addPage={this.addPage}
-                            removePage={this.removePage}
-                        />
-                    ))}
-                <MobileStepper
-                    variant="dots"
-                    steps={this.count()}
-                    position="static"
-                    activeStep={this.state.currentIndex}
-                    nextButton={<Box mx={5} my={2} />}
-                    backButton={
-                        this.state.currentIndex !== 0 ? (
-                            <Button size="small" onClick={this.decrement}>
-                                <KeyboardArrowLeft />
-                                Back
-                            </Button>
-                        ) : (
-                            <Box mx={5} my={2} />
-                        )
-                    }
-                />
-            </Dialog>
-        )
-    }
-}
+export default FirstRun
