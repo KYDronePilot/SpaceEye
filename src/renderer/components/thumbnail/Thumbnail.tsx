@@ -15,9 +15,10 @@ import {
     VIEW_DOWNLOAD_PROGRESS,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../../shared/IpcDefinitions'
-import { bySkin, SKIN } from '../../skin'
+import { bySkin, ink, SKIN_NAME } from '../../skin'
 import { IconButton } from '../ui/controls'
 import { CheckIcon, InfoIcon, PencilIcon, RefreshIcon, WarningIcon } from '../ui/icons'
+import OnPicture from '../ui/OnPicture'
 import ViewDetailsDialog from './ViewDetailsDialog'
 
 ipcRenderer.setMaxListeners(40)
@@ -108,6 +109,8 @@ const Picture = styled.div<IsSelectedStyleProps>`
     position: relative;
     overflow: hidden;
     background: #000000;
+    /* Words on the picture are white, whichever scheme the app is in */
+    color: #ffffff;
     border-radius: ${props => props.theme.skin.tileRadius};
     outline-style: solid;
     outline-color: ${props => (props.isSelected ? props.theme.skin.accent : 'transparent')};
@@ -118,7 +121,7 @@ const Picture = styled.div<IsSelectedStyleProps>`
         mac: css`
             height: 125px;
             outline-width: 3px;
-            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 0 1px ${ink(0.1)};
         `,
         windows: css`
             height: 126px;
@@ -127,7 +130,7 @@ const Picture = styled.div<IsSelectedStyleProps>`
     })}
 
     ${Tile}:focus-visible & {
-        box-shadow: 0 0 0 2px #ffffff;
+        box-shadow: 0 0 0 2px ${props => props.theme.skin.text};
     }
 `
 
@@ -616,7 +619,7 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
             onEdit
         } = this.props
         const { loadingState, b64Image, isBackup, downloadPercentage } = this.state
-        const isMac = SKIN.name === 'mac'
+        const isMac = SKIN_NAME === 'mac'
 
         return (
             <Tile
@@ -636,10 +639,12 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                         <Image src={b64Image ?? ''} alt="" showWhole={kind === 'full-disk'} />
                     )}
                     {loadingState === ThumbnailLoadingState.failed && (
-                        <FailedPlaceholder>
-                            <WarningIcon size={18} />
-                            Couldn’t load
-                        </FailedPlaceholder>
+                        <OnPicture>
+                            <FailedPlaceholder>
+                                <WarningIcon size={18} />
+                                Couldn’t load
+                            </FailedPlaceholder>
+                        </OnPicture>
                     )}
                     {isMac && (
                         <OverlayLabel>
@@ -653,46 +658,48 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                             <CheckIcon size={14} />
                         </SelectedBadge>
                     )}
-                    <Actions>
-                        {isSelected && (
+                    <OnPicture>
+                        <Actions>
+                            {isSelected && (
+                                <IconButton
+                                    small
+                                    aria-label="Download the latest image"
+                                    title="Download the latest image"
+                                    onClick={event => {
+                                        event.stopPropagation()
+                                        onReloadView()
+                                        this.update()
+                                    }}
+                                >
+                                    <RefreshIcon size={13} />
+                                </IconButton>
+                            )}
+                            {onEdit !== undefined && (
+                                <IconButton
+                                    small
+                                    aria-label="Change or delete this view"
+                                    title="Change or delete this view"
+                                    onClick={event => {
+                                        event.stopPropagation()
+                                        onEdit()
+                                    }}
+                                >
+                                    <PencilIcon size={13} />
+                                </IconButton>
+                            )}
                             <IconButton
                                 small
-                                aria-label="Download the latest image"
-                                title="Download the latest image"
+                                aria-label="Image details"
+                                title="Image details"
                                 onClick={event => {
                                     event.stopPropagation()
-                                    onReloadView()
-                                    this.update()
+                                    this.showDetails()
                                 }}
                             >
-                                <RefreshIcon size={13} />
+                                <InfoIcon size={13} />
                             </IconButton>
-                        )}
-                        {onEdit !== undefined && (
-                            <IconButton
-                                small
-                                aria-label="Change or delete this view"
-                                title="Change or delete this view"
-                                onClick={event => {
-                                    event.stopPropagation()
-                                    onEdit()
-                                }}
-                            >
-                                <PencilIcon size={13} />
-                            </IconButton>
-                        )}
-                        <IconButton
-                            small
-                            aria-label="Image details"
-                            title="Image details"
-                            onClick={event => {
-                                event.stopPropagation()
-                                this.showDetails()
-                            }}
-                        >
-                            <InfoIcon size={13} />
-                        </IconButton>
-                    </Actions>
+                        </Actions>
+                    </OnPicture>
                     {isSelected && downloadPercentage !== undefined && (
                         <Progress percentage={downloadPercentage} />
                     )}

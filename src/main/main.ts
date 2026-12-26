@@ -40,6 +40,7 @@ import {
     GET_FULL_DISK_SCALE,
     GET_SATELLITE_CONFIG_CHANNEL,
     GET_START_ON_LOGIN,
+    GET_THEME,
     GET_VIEW_DOWNLOAD_TIME,
     OPEN_WINDOWS_ICON_SETTINGS,
     QUIT_APPLICATION_CHANNEL,
@@ -49,6 +50,7 @@ import {
     SET_FIRST_RUN,
     SET_FULL_DISK_SCALE,
     SET_START_ON_LOGIN,
+    SET_THEME,
     SET_WALLPAPER_CHANNEL,
     SET_WALLPAPER_TARGET_MODE,
     SHOW_ON_CURRENT_DESKTOPS,
@@ -56,6 +58,7 @@ import {
     UPDATE_CUSTOM_VIEW_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../shared/IpcDefinitions'
+import { ThemeChoice } from '../shared/theme'
 import { AppConfigStore } from './app_config_store'
 import { BUILD_TYPE } from './consts'
 import { cropThumbnail } from './custom_view'
@@ -78,7 +81,12 @@ import { Initiator } from './update_lock'
 import { setWindowVisibility, startUpdateChecking } from './updater'
 import { formatAxiosError } from './utils'
 import { latestViewDownloadTimes, WallpaperManager } from './wallpaper_manager'
-import { fitWindowToScreen, getWindowShellOptions, useDarkAppearance } from './window_shell'
+import {
+    applyTheme,
+    fitWindowToScreen,
+    followSystemBackground,
+    getWindowShellOptions
+} from './window_shell'
 
 const HEARTBEAT_INTERVAL = 60000
 
@@ -98,8 +106,8 @@ Axios.defaults.adapter = 'http'
 
 Axios.defaults.headers['User-Agent'] = `SpaceEye/${APP_VERSION} (${BUILD_TYPE})`
 
-// The app only has a dark look, so the material behind its window must be dark as well
-useDarkAppearance()
+// The app is light or dark as the system is, unless the user chose one of the two
+applyTheme(AppConfigStore.theme)
 
 // Send HEAD requests to each DNS IP, using the IP first to respond
 resolveDnsBeforeRequests()
@@ -273,6 +281,7 @@ function visibilityChangeAlert(visible: boolean) {
 }
 
 mb.on('after-create-window', () => {
+    followSystemBackground(mb.window!)
     log.info('App window created')
     log.info('Production mode:', process.env.NODE_ENV === 'production')
 
@@ -634,6 +643,16 @@ ipc.answerRenderer<void, boolean>(GET_AUTO_UPDATE, () => {
 
 ipc.answerRenderer<boolean>(SET_AUTO_UPDATE, autoUpdate => {
     AppConfigStore.autoUpdate = autoUpdate
+})
+
+ipc.answerRenderer<void, ThemeChoice>(GET_THEME, () => {
+    return AppConfigStore.theme
+})
+
+ipc.answerRenderer<ThemeChoice>(SET_THEME, theme => {
+    AppConfigStore.theme = theme
+    // Read back, so that anything that is not a theme leaves the app following the system
+    applyTheme(AppConfigStore.theme)
 })
 
 ipc.answerRenderer<void, number>(GET_FULL_DISK_SCALE, () => {

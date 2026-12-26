@@ -4,7 +4,7 @@
 import * as React from 'react'
 import styled, { createGlobalStyle, css } from 'styled-components'
 
-import { bySkin, macGlass } from '../../skin'
+import { byScheme, bySkin, ink, macGlass } from '../../skin'
 
 /**
  * Styles of the page as a whole.
@@ -92,11 +92,8 @@ const buttonReset = css`
     }
 
     &:focus-visible {
-        outline: ${bySkin({
-            mac: '3px solid rgba(10, 132, 255, 0.7)',
-            windows: '2px solid #ffffff'
-        })};
-        outline-offset: ${bySkin({ mac: '1px', windows: '1px' })};
+        outline: ${props => props.theme.skin.focusRing};
+        outline-offset: 1px;
     }
 `
 
@@ -138,17 +135,33 @@ export const IconButton = styled.button.attrs({ type: 'button' })<IconButtonProp
             height: ${props => (props.small ? '24px' : '32px')};
             border-radius: 4px;
             border: 1px solid transparent;
-            background: ${props => (props.small ? 'rgba(32, 32, 32, 0.78)' : 'transparent')};
-            border-color: ${props => (props.small ? 'rgba(255, 255, 255, 0.1)' : 'transparent')};
+            background: ${props =>
+                props.small
+                    ? byScheme({
+                          dark: 'rgba(32, 32, 32, 0.78)',
+                          light: 'rgba(249, 249, 249, 0.86)'
+                      })
+                    : 'transparent'};
+            border-color: ${props => (props.small ? ink(0.1) : 'transparent')};
 
             &:hover {
                 background: ${props =>
-                    props.small ? 'rgba(56, 56, 56, 0.9)' : 'rgba(255, 255, 255, 0.07)'};
+                    props.small
+                        ? byScheme({
+                              dark: 'rgba(56, 56, 56, 0.9)',
+                              light: 'rgba(255, 255, 255, 0.96)'
+                          })
+                        : ink(0.07, 0.04)};
             }
 
             &:active {
                 background: ${props =>
-                    props.small ? 'rgba(44, 44, 44, 0.9)' : 'rgba(255, 255, 255, 0.04)'};
+                    props.small
+                        ? byScheme({
+                              dark: 'rgba(44, 44, 44, 0.9)',
+                              light: 'rgba(240, 240, 240, 0.92)'
+                          })
+                        : ink(0.04, 0.025)};
                 color: ${props => props.theme.skin.textSecondary};
             }
         `
@@ -201,7 +214,11 @@ export const Button = styled.button.attrs({ type: 'button' })<ButtonProps>`
                     background: ${props.theme.skin.accent};
                     color: ${props.theme.skin.onAccent};
                     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3),
-                        0 2px 10px rgba(10, 132, 255, 0.35);
+                        0 2px 10px
+                            ${byScheme({
+                                dark: 'rgba(10, 132, 255, 0.35)',
+                                light: 'rgba(0, 122, 255, 0.28)'
+                            })};
 
                     &:hover {
                         background: ${props.theme.skin.accentHover};
@@ -222,7 +239,7 @@ export const Button = styled.button.attrs({ type: 'button' })<ButtonProps>`
                 props.variant === 'plain' &&
                 css`
                     &:hover {
-                        background: rgba(255, 255, 255, 0.1);
+                        background: ${ink(0.1, 0.06)};
                     }
                 `}
 
@@ -235,7 +252,7 @@ export const Button = styled.button.attrs({ type: 'button' })<ButtonProps>`
             height: 32px;
             padding: 0 12px;
             border-radius: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid ${ink(0.08, 0.07)};
             font-size: 14px;
             line-height: 20px;
 
@@ -243,7 +260,7 @@ export const Button = styled.button.attrs({ type: 'button' })<ButtonProps>`
                 props.variant === 'primary' &&
                 css`
                     background: ${props.theme.skin.accent};
-                    border-color: rgba(255, 255, 255, 0.08);
+                    border-color: ${ink(0.08, 0.07)};
                     color: ${props.theme.skin.onAccent};
                     font-weight: 600;
 
@@ -252,7 +269,7 @@ export const Button = styled.button.attrs({ type: 'button' })<ButtonProps>`
                     }
 
                     &:active {
-                        background: #4ca6cf;
+                        background: ${props.theme.skin.accentPressed};
                     }
                 `}
 
@@ -266,7 +283,10 @@ export const Button = styled.button.attrs({ type: 'button' })<ButtonProps>`
                     }
 
                     &:active {
-                        background: rgba(255, 255, 255, 0.03);
+                        background: ${byScheme({
+                            dark: 'rgba(255, 255, 255, 0.03)',
+                            light: 'rgba(249, 249, 249, 0.3)'
+                        })};
                         color: ${props.theme.skin.textSecondary};
                     }
                 `}
@@ -292,7 +312,10 @@ const TabList = styled.div`
         mac: css`
             padding: 2px;
             border-radius: 999px;
-            background: rgba(120, 120, 128, 0.26);
+            background: ${byScheme({
+                dark: 'rgba(120, 120, 128, 0.26)',
+                light: 'rgba(120, 120, 128, 0.18)'
+            })};
             font-size: 12px;
             line-height: 16px;
             font-weight: 500;
@@ -323,9 +346,15 @@ const Tab = styled.button.attrs({ type: 'button' })<TabProps>`
             ${props =>
                 props.isCurrent &&
                 css`
-                    background: rgba(255, 255, 255, 0.2);
-                    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
-                        0 1px 3px rgba(0, 0, 0, 0.3);
+                    background: ${byScheme({
+                        dark: 'rgba(255, 255, 255, 0.2)',
+                        light: 'rgba(255, 255, 255, 0.95)'
+                    })};
+                    box-shadow: ${byScheme({
+                        dark:
+                            'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 3px rgba(0, 0, 0, 0.3)',
+                        light: '0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.14)'
+                    })};
                     font-weight: 600;
                 `}
         `,
@@ -333,11 +362,11 @@ const Tab = styled.button.attrs({ type: 'button' })<TabProps>`
             height: 36px;
             padding: 0 10px;
             border-radius: 4px;
-            color: ${props => (props.isCurrent ? '#ffffff' : 'rgba(255, 255, 255, 0.8)')};
+            color: ${props => (props.isCurrent ? props.theme.skin.text : ink(0.8, 0.7))};
             font-weight: ${props => (props.isCurrent ? 600 : 400)};
 
             &:hover {
-                background: rgba(255, 255, 255, 0.06);
+                background: ${ink(0.06, 0.04)};
             }
 
             &::after {

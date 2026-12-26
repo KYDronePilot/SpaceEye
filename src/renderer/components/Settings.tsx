@@ -26,7 +26,8 @@ import {
     SHOW_ON_CURRENT_DESKTOPS
 } from '../../shared/IpcDefinitions'
 import { DEFAULT_FIT_SCALE, MAX_FIT_SCALE, MIN_FIT_SCALE } from '../../shared/wallpaper_layout'
-import { SKIN } from '../skin'
+import { byScheme, ink, SKIN_NAME } from '../skin'
+import ThemePicker from './ThemePicker'
 import { Button, Page, Tabs } from './ui/controls'
 import {
     Footnote,
@@ -46,7 +47,8 @@ import {
     GlobeIcon,
     InfoCircleIcon,
     PowerIcon,
-    RefreshIcon
+    RefreshIcon,
+    ThemeIcon
 } from './ui/icons'
 
 /**
@@ -68,7 +70,7 @@ const LinkRow = styled(Row).attrs({ as: 'button', type: 'button' })`
     cursor: default;
 
     &:hover {
-        background: rgba(255, 255, 255, 0.05);
+        background: ${ink(0.05, 0.04)};
     }
 
     &:focus {
@@ -133,8 +135,8 @@ const Choices = styled.div`
     flex-direction: column;
     gap: 8px;
     padding: 6px 16px 14px 48px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(0, 0, 0, 0.12);
+    border-top: 1px solid ${ink(0.08, 0.06)};
+    background: ${byScheme({ dark: 'rgba(0, 0, 0, 0.12)', light: 'rgba(0, 0, 0, 0.025)' })};
 
     label {
         display: flex;
@@ -147,7 +149,7 @@ const Choices = styled.div`
         width: 18px;
         height: 18px;
         margin: 0;
-        color-scheme: dark;
+        color-scheme: ${props => props.theme.skin.scheme};
         accent-color: ${props => props.theme.skin.accent};
     }
 
@@ -479,6 +481,10 @@ const MacSettings: React.FC<SettingsProps> = props => (
                     />
                 </Row>
             )}
+            <Row>
+                <RowText>Theme</RowText>
+                <ThemePicker />
+            </Row>
         </Group>
 
         <SectionLabel>Full disk views</SectionLabel>
@@ -576,6 +582,16 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
         )}
         <Group>
             <Row>
+                <ThemeIcon size={18} />
+                <RowText>
+                    Theme
+                    <small>Light, dark, or the same as Windows</small>
+                </RowText>
+                <ThemePicker />
+            </Row>
+        </Group>
+        <Group>
+            <Row>
                 <GlobeIcon size={18} />
                 <RowText>
                     Full disk size
@@ -628,7 +644,7 @@ const Settings: React.FC<SettingsProps> = props => (
     <Page>
         <PageHeader title="Settings" onBack={props.onClickBack} />
         <PageBody>
-            {SKIN.name === 'mac' ? <MacSettings {...props} /> : <WindowsSettings {...props} />}
+            {SKIN_NAME === 'mac' ? <MacSettings {...props} /> : <WindowsSettings {...props} />}
         </PageBody>
     </Page>
 )

@@ -1,14 +1,14 @@
 import * as React from 'react'
-import styled, { css } from 'styled-components'
+import styled, { css, useTheme } from 'styled-components'
 
 import { describeViewStatus, ViewStatusKind } from '../../../shared/gallery'
-import { bySkin, macGlass, SKIN, SkinTheme } from '../../skin'
+import { byScheme, bySkin, ink, macGlass, SKIN_NAME, SkinTheme } from '../../skin'
 import { Button, StatusDot } from '../ui/controls'
 import { PlusIcon } from '../ui/icons'
 import { ViewDownload } from './useViewDownload'
 
 /**
- * Darkens the views behind the bar on macOS, where the bar floats over them.
+ * Fades out the views behind the bar on macOS, where the bar floats over them.
  */
 const Fade = styled.div`
     position: absolute;
@@ -16,7 +16,10 @@ const Fade = styled.div`
     right: 0;
     bottom: 0;
     height: 96px;
-    background: linear-gradient(rgba(20, 20, 24, 0), rgba(20, 20, 24, 0.92) 70%);
+    background: ${byScheme({
+        dark: 'linear-gradient(rgba(20, 20, 24, 0), rgba(20, 20, 24, 0.92) 70%)',
+        light: 'linear-gradient(rgba(240, 240, 244, 0), rgba(240, 240, 244, 0.92) 70%)'
+    })};
     pointer-events: none;
 `
 
@@ -43,9 +46,12 @@ const Bar = styled.div`
             flex: none;
             height: 44px;
             padding: 0 16px;
-            background: rgba(0, 0, 0, 0.2);
+            background: ${byScheme({
+                dark: 'rgba(0, 0, 0, 0.2)',
+                light: 'rgba(255, 255, 255, 0.5)'
+            })};
             border-top: 1px solid ${props => props.theme.skin.separator};
-            color: rgba(255, 255, 255, 0.8);
+            color: ${ink(0.8, 0.7)};
             font-size: 12px;
             line-height: 16px;
         `
@@ -64,10 +70,10 @@ const StatusText = styled.span`
  * Button in the bar, which stands out from the bar it is on.
  */
 const BarButton = styled(Button)`
-    background: rgba(255, 255, 255, 0.16);
+    background: ${ink(0.16, 0.07)};
 
     &:hover {
-        background: rgba(255, 255, 255, 0.24);
+        background: ${ink(0.24, 0.12)};
     }
 `
 
@@ -119,7 +125,8 @@ interface StatusBarProps {
  */
 const StatusBar: React.FC<StatusBarProps> = props => {
     const { hasView, updateInterval, isBackup, download, onNewView } = props
-    const isMac = SKIN.name === 'mac'
+    const { skin } = useTheme()
+    const isMac = SKIN_NAME === 'mac'
     const status = describeViewStatus({
         hasView,
         now: download.now,
@@ -134,7 +141,7 @@ const StatusBar: React.FC<StatusBarProps> = props => {
         <>
             {isMac && <Fade />}
             <Bar role="status">
-                <StatusDot color={getDotColor(status.kind, SKIN)} />
+                <StatusDot color={getDotColor(status.kind, skin)} />
                 <StatusText>{status.text}</StatusText>
                 {isMac && (
                     <BarButton onClick={onNewView}>
