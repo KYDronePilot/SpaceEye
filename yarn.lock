@@ -9173,10 +9173,10 @@ source-map@^0.7.3:
   resolved "https://registry.yarnpkg.com/source-map/-/source-map-0.7.6.tgz#a3658ab87e5b6429c8a1f3ba0083d4c61ca3ef02"
   integrity sha512-i5uvt8C3ikiWeNZSVZNWcfZPItFQOsYTUAOkcUPGd8DqDy1uOUikjt5dG+uRlwyvR108Fb9DOd4GvXfT0N2/uQ==
 
-space-eye-icons@^0.4.0:
-  version "0.4.0"
-  resolved "https://registry.yarnpkg.com/space-eye-icons/-/space-eye-icons-0.4.0.tgz#9d7349498aa21c75de892be76e935699c1002f1d"
-  integrity sha512-L6so7Lgh1T18i8b3Qtef27LZCSM99zvVJG/6gaOFghdCAbiOgelGjZ3TrLd5czaWoTMUAB6VjNoaXzaO1esijg==
+space-eye-icons@^0.5.1:
+  version "0.5.1"
+  resolved "https://registry.yarnpkg.com/space-eye-icons/-/space-eye-icons-0.5.1.tgz#b7dc1b5f9e9daf0078f185c0a907ade81588fdd1"
+  integrity sha512-Z6cpkhjoXv8H7vRs06nWPlGJvIsbdeCiaOE2CrVo8Kw5gs9MIMoPA2TQUFyUUkcV0xx3TuRvPetNiCfPsplejg==
 
 space-eye-mac-node-api@^1.2.0:
   version "1.2.0"

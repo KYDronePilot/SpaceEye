@@ -23,7 +23,9 @@ mac:
   extendInfo:
     LSUIElement: true
   publish: [github]
-  icon: node_modules/space-eye-icons/dist/mac_app.icns
+  # An Icon Composer document, which gives the icon its dark, clear and tinted looks on macOS 26.
+  # An .icns is made from it for earlier versions. Compiling it needs Xcode 26 or later.
+  icon: node_modules/space-eye-icons/dist/mac_app.icon
   asarUnpack:
     - "**/*.node"
   files:
@@ -45,6 +47,10 @@ win:
   # certificateSubjectName: CN=SpaceEye Self Code Signing Certificate
   asarUnpack:
     - "**/*.node"
+dmg:
+  # The .icns made from the Icon Composer document stops at 256 pixels, so the disk image gets
+  # the hand-drawn one, which has every size
+  icon: node_modules/space-eye-icons/dist/mac_app.icns
 mas:
   type: distribution
   entitlements: build/entitlements.mas.plist
