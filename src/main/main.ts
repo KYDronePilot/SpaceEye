@@ -59,6 +59,7 @@ import {
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../shared/IpcDefinitions'
 import { ThemeChoice } from '../shared/theme'
+import { isInTaskbar } from '../shared/window_shell'
 import { AppConfigStore } from './app_config_store'
 import { BUILD_TYPE } from './consts'
 import { cropThumbnail } from './custom_view'
@@ -85,6 +86,7 @@ import {
     applyTheme,
     fitWindowToScreen,
     followSystemBackground,
+    getWindowPositionByTaskbar,
     getWindowShellOptions
 } from './window_shell'
 
@@ -135,7 +137,8 @@ const index = url.format({
     slashes: true
 })
 
-// Initial window positioning (subject to change on Windows depending on taskbar location)
+// Where the menubar puts the window. On Windows, the window is given a place of its own each
+// time it is shown, which depends on where the taskbar is.
 const windowPosition = process.platform === 'darwin' ? 'trayRight' : 'trayBottomRight'
 
 const ICONS_DIR = path.join(__dirname, 'icons')
@@ -225,34 +228,40 @@ global.mb = menubar({
 
 keepWindowOpenDuringFirstRun()
 
-/**
- * Different locations of the Windows taskbar, with respective window positions.
- */
-enum WindowsTaskbarPosition {
-    Right = 'trayBottomRight',
-    Left = 'trayBottomLeft',
-    Top = 'trayCenter',
-    Bottom = 'trayBottomCenter'
-}
+// Where in the taskbar the tray icon was last seen on Windows, or the arrow it is tucked behind
+let taskbarIconBounds: Rectangle | undefined
 
 /**
- * Get the position of the Windows taskbar based on the tray bounds.
+ * Get the place in the menu bar/taskbar that the window opens by: the one the
+ * tray icon has there.
  *
- * @param trayBounds - Current bounds of menubar tray
- * @returns Position of taskbar
+ * On Windows, the icon is not always in the taskbar. One that is tucked away
+ * behind the ^ arrow is in the list that opens from the arrow for as long as
+ * that list is open, and the list closes as the window opens. Going by that
+ * place would leave the window next to nothing at all, and not where it opens
+ * at any other time, when Windows gives the place of the arrow for such an
+ * icon. So the place the icon last had in the taskbar is used then.
+ *
+ * @returns Bounds of the tray icon, or of what stands in for it in the taskbar
  */
-function getWindowsTaskbarLocation(trayBounds: Rectangle): WindowsTaskbarPosition {
-    if (trayBounds.y === 0) {
-        return WindowsTaskbarPosition.Top
+function getTrayAnchor(): Rectangle {
+    const bounds = mb.tray.getBounds()
+    if (process.platform !== 'win32') {
+        return bounds
     }
-    if (trayBounds.x < 50) {
-        return WindowsTaskbarPosition.Left
+    const isInTaskbarNow = (iconBounds: Rectangle) => {
+        const display = screen.getDisplayMatching(iconBounds)
+        return isInTaskbar(iconBounds, display.bounds, display.workArea)
     }
-    const currentScreen = screen.getDisplayMatching(trayBounds)
-    if (trayBounds.y + trayBounds.height === currentScreen.bounds.height) {
-        return WindowsTaskbarPosition.Bottom
+    if (isInTaskbarNow(bounds)) {
+        taskbarIconBounds = bounds
+        return bounds
     }
-    return WindowsTaskbarPosition.Right
+    // The place it last had there is no good if the screens have changed since
+    if (taskbarIconBounds !== undefined && isInTaskbarNow(taskbarIconBounds)) {
+        return taskbarIconBounds
+    }
+    return bounds
 }
 
 // No multi-instance checking on MAS builds (causes app to close immediately)
@@ -305,24 +314,35 @@ mb.on('after-create-window', () => {
         visibilityChangeAlert(false)
         setWindowVisibility(false)
         updateToolbarIcon()
+        // Other icons come and go, so take note of where the icon is in the taskbar now
+        getTrayAnchor()
     })
 
     mb.on('show', () => {
+        const trayBounds = getTrayAnchor()
         // Done before the window is positioned, which depends on its size
-        fitWindowToScreen(mb.window!, mb.tray.getBounds())
+        fitWindowToScreen(mb.window!, trayBounds)
         // Counted before the renderer is told, so that it finds out about a prompt that is now due
         handleWindowShown()
         visibilityChangeAlert(true)
         setWindowVisibility(true)
         updateToolbarIcon()
 
-        // If on Windows, make sure window position matches toolbar location
+        // On Windows, the window goes against the taskbar, whichever side of the screen that is
+        // along. The menubar puts the window where its options say, if they do.
         if (process.platform === 'win32') {
-            const newPosition = getWindowsTaskbarLocation(mb.tray.getBounds())
-            const currentPosition = mb.getOption('windowPosition')
-            if (newPosition !== currentPosition) {
-                mb.setOption('windowPosition', newPosition)
-            }
+            mb.setOption('browserWindow', {
+                ...mb.getOption('browserWindow'),
+                ...getWindowPositionByTaskbar(mb.window!, trayBounds)
+            })
+        }
+    })
+
+    mb.on('after-show', () => {
+        // Being moved to its place has made the window a little larger than the size its place
+        // was worked out for, which would leave it sticking out over the taskbar
+        if (process.platform === 'win32') {
+            fitWindowToScreen(mb.window!, getTrayAnchor())
         }
     })
 })
@@ -336,6 +356,11 @@ mb.on('ready', () => {
 
     // Check if toolbar icon should be updated (Windows only)
     updateToolbarIcon()
+
+    // Take note of where the icon is in the taskbar, in case it is first clicked somewhere else,
+    // and again when the taskbar may have been moved
+    getTrayAnchor()
+    screen.on('display-metrics-changed', getTrayAnchor)
 
     // Display config change triggers update
     screen.on('display-added', async () => {

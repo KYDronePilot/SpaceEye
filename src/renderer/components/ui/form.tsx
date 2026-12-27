@@ -282,6 +282,16 @@ export const Select = styled.select`
         outline-offset: 1px;
     }
 
+    /*
+     * Where the list of choices is not a menu of the system (on Windows), it is drawn with the
+     * colors of the button, whose fill is made to go on top of the window: on its own it is
+     * all but white, whatever the scheme. So the choices are given a fill that stands by itself.
+     */
+    option {
+        background-color: ${props => props.theme.skin.dialogFill};
+        color: ${props => props.theme.skin.text};
+    }
+
     ${bySkin({
         mac: css`
             height: 28px;
