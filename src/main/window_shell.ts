@@ -16,6 +16,7 @@ import { ThemeChoice } from '../shared/theme'
 import {
     getWindowHeight,
     getWindowMaterial,
+    getWindowPlacement,
     WINDOW_HEIGHT,
     WINDOW_WIDTH
 } from '../shared/window_shell'
@@ -139,4 +140,21 @@ export function fitWindowToScreen(window: BrowserWindow, trayBounds: Rectangle):
         // Not `setSize`: on Windows, it can't make a window that isn't resizable any smaller
         window.setBounds({ width: WINDOW_WIDTH, height })
     }
+}
+
+/**
+ * Get where the window goes on Windows: against the taskbar, next to the
+ * notification area icon.
+ *
+ * @param window - App window, at the size it is going to be shown at
+ * @param trayBounds - Where the notification area icon is
+ * @returns Where the top left corner of the window goes
+ */
+export function getWindowPositionByTaskbar(
+    window: BrowserWindow,
+    trayBounds: Rectangle
+): { x: number; y: number } {
+    const display = screen.getDisplayMatching(trayBounds)
+    const [width, height] = window.getSize()
+    return getWindowPlacement({ width, height }, trayBounds, display.bounds, display.workArea)
 }
