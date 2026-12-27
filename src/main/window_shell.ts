@@ -122,6 +122,11 @@ export function getWindowShellOptions(): BrowserWindowConstructorOptions {
  * Make the window as tall as it should be on the screen it is about to open
  * on: its full height, or less on a screen that is too short for that.
  *
+ * On Windows, the size the window reports is never quite the one it was given,
+ * and moving the window (which is done every time it opens) makes it a pixel
+ * or two larger where the display is scaled by a fraction. Setting its size
+ * here, each time it opens, keeps that from adding up.
+ *
  * @param window - App window
  * @param trayBounds - Where the menu bar/notification area icon is
  */
@@ -131,6 +136,7 @@ export function fitWindowToScreen(window: BrowserWindow, trayBounds: Rectangle):
     const [currentWidth, currentHeight] = window.getSize()
     if (currentWidth !== WINDOW_WIDTH || currentHeight !== height) {
         log.debug('Resizing window to fit screen:', WINDOW_WIDTH, height)
-        window.setSize(WINDOW_WIDTH, height)
+        // Not `setSize`: on Windows, it can't make a window that isn't resizable any smaller
+        window.setBounds({ width: WINDOW_WIDTH, height })
     }
 }
