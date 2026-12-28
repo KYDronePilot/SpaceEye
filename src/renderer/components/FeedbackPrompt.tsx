@@ -4,8 +4,10 @@ import styled, { css, keyframes } from 'styled-components'
 
 import { FeedbackPrompt as FeedbackPromptKind } from '../../shared/feedback'
 import {
+    DISMISS_REVIEW_PROMPT,
     DISMISS_STAR_PROMPT,
     GET_FEEDBACK_PROMPT,
+    RATE_IN_STORE,
     STAR_ON_GITHUB,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../shared/IpcDefinitions'
@@ -109,7 +111,47 @@ const CloseButtonContainer = styled.div`
 `
 
 /**
- * Prompt asking the user for feedback, floating over the bottom of the window.
+ * What a prompt says, and what its buttons tell the main process.
+ */
+interface PromptContent {
+    text: string
+    dismissLabel: string
+    acceptLabel: string
+    dismissChannel: string
+    acceptChannel: string
+}
+
+/**
+ * Get what a prompt says and does.
+ *
+ * @param prompt - Prompt to show
+ * @returns Its text, and the channels its buttons answer on
+ */
+function getPromptContent(prompt: FeedbackPromptKind): PromptContent {
+    if (prompt === 'microsoft-store-review') {
+        return {
+            // Said up front, because the store puts its sign-in page in front of its dialog
+            text: t(
+                'Rate it in the Microsoft Store to let us know! You need a Microsoft account, and may be asked to sign in.'
+            ),
+            dismissLabel: t('Not now'),
+            acceptLabel: t('Rate SpaceEye'),
+            dismissChannel: DISMISS_REVIEW_PROMPT,
+            acceptChannel: RATE_IN_STORE
+        }
+    }
+    return {
+        text: t('Give us a star on GitHub to let us know!'),
+        dismissLabel: t('Dismiss'),
+        acceptLabel: t('Star on GitHub'),
+        dismissChannel: DISMISS_STAR_PROMPT,
+        acceptChannel: STAR_ON_GITHUB
+    }
+}
+
+/**
+ * Prompt asking the user for feedback, floating over the bottom of the window:
+ * to star the project on GitHub, or to rate the app in the Microsoft Store.
  *
  * The main process decides whether there is anything to ask. It is asked every
  * time the window is opened, which is also what makes the prompt appear anew
@@ -152,25 +194,27 @@ const FeedbackPrompt: React.FC = () => {
         }
     }, [])
 
+    if (prompt === undefined) {
+        return null
+    }
+    const content = getPromptContent(prompt)
+
     /**
-     * Close the prompt for good.
+     * Close the prompt, taking no for an answer.
      */
     const dismiss = () => {
         setPrompt(undefined)
-        ipc.callMain(DISMISS_STAR_PROMPT)
+        ipc.callMain(content.dismissChannel)
     }
 
     /**
-     * Open the project on GitHub, which also closes the prompt for good.
+     * Do what the prompt asks for, which also closes it.
      */
-    const star = () => {
+    const accept = () => {
         setPrompt(undefined)
-        ipc.callMain(STAR_ON_GITHUB)
+        ipc.callMain(content.acceptChannel)
     }
 
-    if (prompt !== 'github-star') {
-        return null
-    }
     return (
         <PromptCard role="status" data-floating-prompt>
             <PromptTitle>
@@ -179,13 +223,13 @@ const FeedbackPrompt: React.FC = () => {
                 </span>
                 {t('Enjoying SpaceEye?')}
             </PromptTitle>
-            <PromptText>{t('Give us a star on GitHub to let us know!')}</PromptText>
+            <PromptText>{content.text}</PromptText>
             <PromptActions>
                 <Button variant={SKIN_NAME === 'mac' ? 'plain' : 'secondary'} onClick={dismiss}>
-                    {t('Dismiss')}
+                    {content.dismissLabel}
                 </Button>
-                <Button variant="primary" onClick={star}>
-                    {t('Star on GitHub')}
+                <Button variant="primary" onClick={accept}>
+                    {content.acceptLabel}
                 </Button>
             </PromptActions>
             <CloseButtonContainer>

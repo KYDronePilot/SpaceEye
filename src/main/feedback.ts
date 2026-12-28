@@ -8,9 +8,14 @@
  * - A build downloaded directly shows a prompt in the window to star the
  *   project on GitHub, every time the window is open until the user closes
  *   the prompt.
- * - A build from the Mac App Store or the Microsoft Store asks the store to
- *   show its own prompt for rating and reviewing the app, shortly after the
- *   window is opened. Nothing is shown in the window itself.
+ * - A build from the Mac App Store asks the store to show its own prompt for
+ *   rating and reviewing the app, shortly after the window is opened. Nothing
+ *   is shown in the window itself.
+ * - A build from the Microsoft Store shows a prompt in the window asking
+ *   whether the user would like to rate the app, every time the window is open
+ *   until they answer. Only if they say yes is the store asked to show its
+ *   rate and review dialog, which needs them to be signed in to a Microsoft
+ *   account.
  */
 import { shell } from 'electron'
 import electronLog from 'electron-log'
@@ -51,12 +56,17 @@ interface StoreRateAndReviewResult {
 }
 
 /**
+ * Asks the Microsoft Store to show its rate and review dialog over a window.
+ */
+type RequestRateAndReview = (windowHandle: Buffer) => Promise<StoreRateAndReviewResult>
+
+/**
  * The part of `space-eye-windows-node-api` that asks for Microsoft Store
  * reviews. Added in version 1.2.0, so it is missing from an older addon.
  */
 interface WindowsStoreReviewApi {
     StoreReview?: {
-        RequestRateAndReview?: (windowHandle: Buffer) => Promise<StoreRateAndReviewResult>
+        RequestRateAndReview?: RequestRateAndReview
     }
 }
 
@@ -116,7 +126,7 @@ function recordWindowOpen(): void {
 }
 
 /**
- * Save that the store has just been asked to show its review prompt.
+ * Save that the user has just been asked for a store review.
  */
 function recordReviewRequest(): void {
     AppConfigStore.feedback = {
@@ -199,19 +209,16 @@ function requestMacAppStoreReview(): void {
 }
 
 /**
- * Ask the Microsoft Store to show its rate and review dialog, and wait for the
- * user to close it.
+ * Get the native function that asks the Microsoft Store to show its rate and
+ * review dialog.
  *
- * The dialog belongs to the window, which is kept open for as long as the
- * dialog is.
+ * @returns The function, if the app can ask the store
  */
-async function requestMicrosoftStoreReview(): Promise<void> {
-    if (mb.window === undefined) {
-        return
+function getRequestRateAndReview(): RequestRateAndReview | undefined {
+    if (isReviewRequestUnavailable) {
+        return undefined
     }
-    let requestRateAndReview:
-        | ((windowHandle: Buffer) => Promise<StoreRateAndReviewResult>)
-        | undefined
+    let requestRateAndReview: RequestRateAndReview | undefined
     try {
         // Loaded here rather than bundled by webpack because it is a native addon
         requestRateAndReview = (__non_webpack_require__(
@@ -223,11 +230,29 @@ async function requestMicrosoftStoreReview(): Promise<void> {
             error
         )
         giveUpOnReviewRequests()
-        return
+        return undefined
     }
     if (typeof requestRateAndReview !== 'function') {
         log.warn('Unable to request a Microsoft Store review; not supported by the native addon')
         giveUpOnReviewRequests()
+        return undefined
+    }
+    return requestRateAndReview
+}
+
+/**
+ * Ask the Microsoft Store to show its rate and review dialog, and wait for the
+ * user to close it.
+ *
+ * The dialog belongs to the window, which is kept open for as long as the
+ * dialog is.
+ */
+async function requestMicrosoftStoreReview(): Promise<void> {
+    if (mb.window === undefined) {
+        return
+    }
+    const requestRateAndReview = getRequestRateAndReview()
+    if (requestRateAndReview === undefined) {
         return
     }
     log.info('Requesting a Microsoft Store review')
@@ -264,36 +289,40 @@ async function requestMicrosoftStoreReview(): Promise<void> {
 }
 
 /**
- * Ask the store for a review, if the window has stayed open and a review
- * request is still due.
+ * Check whether the user is due to be asked for a review in a store.
  *
  * @param store - Store the app is from
+ * @returns Whether to ask the user
  */
-async function requestStoreReview(store: ReviewStore): Promise<void> {
-    if (isReviewRequestInProgress || isReviewRequestUnavailable) {
+function isReviewDue(store: ReviewStore): boolean {
+    return isStoreReviewDue(store, AppConfigStore.feedback, APP_VERSION, Date.now())
+}
+
+/**
+ * Ask the Mac App Store for a review, if the window has stayed open and a
+ * review request is still due.
+ */
+function requestMacAppStoreReviewIfDue(): void {
+    if (isReviewRequestUnavailable) {
         return
     }
     // The user may have closed the window again by now
     if (!isWindowOpen() || AppConfigStore.firstRun) {
         return
     }
-    if (!isStoreReviewDue(store, AppConfigStore.feedback, APP_VERSION, Date.now())) {
-        return
-    }
-    if (store === ReviewStore.macAppStore) {
+    if (isReviewDue(ReviewStore.macAppStore)) {
         requestMacAppStoreReview()
-    } else {
-        await requestMicrosoftStoreReview()
     }
 }
 
 /**
- * If the app is from a store and a review request is due, ask the store for a
- * review once the window has been open for a moment.
+ * If the app is from the Mac App Store and a review request is due, ask the
+ * store for a review once the window has been open for a moment.
+ *
+ * The Microsoft Store is only asked once the user has agreed to in the prompt.
  */
-function scheduleStoreReviewRequest(): void {
-    const store = getReviewStore()
-    if (store === undefined || isReviewRequestInProgress || isReviewRequestUnavailable) {
+function scheduleMacAppStoreReviewRequest(): void {
+    if (getReviewStore() !== ReviewStore.macAppStore || isReviewRequestUnavailable) {
         return
     }
     // Only the latest time the window was opened counts
@@ -301,18 +330,35 @@ function scheduleStoreReviewRequest(): void {
         clearTimeout(reviewRequestTimeout)
         reviewRequestTimeout = undefined
     }
-    if (
-        AppConfigStore.firstRun ||
-        !isStoreReviewDue(store, AppConfigStore.feedback, APP_VERSION, Date.now())
-    ) {
+    if (AppConfigStore.firstRun || !isReviewDue(ReviewStore.macAppStore)) {
         return
     }
     reviewRequestTimeout = setTimeout(() => {
         reviewRequestTimeout = undefined
-        requestStoreReview(store).catch(error =>
+        try {
+            requestMacAppStoreReviewIfDue()
+        } catch (error) {
             log.error('Failed to request a store review:', error)
-        )
+        }
     }, REVIEW_REQUEST_DELAY)
+}
+
+/**
+ * Check whether the prompt to rate the app in the Microsoft Store should be
+ * shown.
+ *
+ * Once a review is due, it is shown every time the window is open until the
+ * user answers it.
+ *
+ * @returns Whether to show the prompt
+ */
+function isStoreReviewPromptDue(): boolean {
+    return (
+        !isReviewRequestInProgress &&
+        isReviewDue(ReviewStore.microsoftStore) &&
+        // Not worth asking the user for something the app then can't do
+        getRequestRateAndReview() !== undefined
+    )
 }
 
 /**
@@ -329,7 +375,7 @@ export function handleWindowShown(): void {
         return
     }
     recordWindowOpen()
-    scheduleStoreReviewRequest()
+    scheduleMacAppStoreReviewRequest()
 }
 
 /**
@@ -338,12 +384,51 @@ export function handleWindowShown(): void {
  * @returns Prompt to show, if any
  */
 export function getFeedbackPrompt(): FeedbackPrompt | undefined {
-    // Store builds leave asking to the store. Nothing is shown during the onboarding, or while
-    // the window is closed, so that the prompt appears as the window opens.
-    if (getReviewStore() !== undefined || AppConfigStore.firstRun || !isWindowOpen()) {
+    // Nothing is shown during the onboarding, or while the window is closed, so that the prompt
+    // appears as the window opens
+    if (AppConfigStore.firstRun || !isWindowOpen()) {
         return undefined
     }
-    return isStarPromptDue(AppConfigStore.feedback) ? 'github-star' : undefined
+    switch (getReviewStore()) {
+        case ReviewStore.macAppStore:
+            // Asking is left to the store
+            return undefined
+        case ReviewStore.microsoftStore:
+            return isStoreReviewPromptDue() ? 'microsoft-store-review' : undefined
+        default:
+            return isStarPromptDue(AppConfigStore.feedback) ? 'github-star' : undefined
+    }
+}
+
+/**
+ * Take "not now" for an answer to the prompt to rate the app in the Microsoft
+ * Store.
+ *
+ * It counts as having asked, the same as the store's dialog being closed
+ * without a review does: the user is asked again for a later version of the
+ * app, once enough time has passed.
+ */
+export function dismissReviewPrompt(): void {
+    if (getReviewStore() !== ReviewStore.microsoftStore) {
+        return
+    }
+    log.info('Review prompt dismissed')
+    recordReviewRequest()
+}
+
+/**
+ * Ask the Microsoft Store to show its rate and review dialog, which the user
+ * has agreed to in the prompt, and wait for them to close it.
+ */
+export async function rateInStore(): Promise<void> {
+    if (getReviewStore() !== ReviewStore.microsoftStore || isReviewRequestInProgress) {
+        return
+    }
+    // The prompt is the only way here, and it is only there while all of this holds
+    if (AppConfigStore.firstRun || !isWindowOpen() || !isReviewDue(ReviewStore.microsoftStore)) {
+        return
+    }
+    await requestMicrosoftStoreReview()
 }
 
 /**

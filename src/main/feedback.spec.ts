@@ -197,9 +197,17 @@ describe('star prompt', () => {
     })
 
     it.each(['mas', 'ms'])('is never shown in a %s build', buildType => {
-        const harness = load(buildType, {}, { windowOpens: 20 })
+        const harness = load(
+            buildType,
+            { StoreReview: { RequestReview: jest.fn(), RequestRateAndReview: jest.fn() } },
+            { windowOpens: 20 }
+        )
         openWindow(harness)
-        expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+        expect(harness.feedbackModule.getFeedbackPrompt()).not.toBe('github-star')
+        harness.feedbackModule.dismissStarPrompt()
+        closeWindow(harness)
+        openWindow(harness)
+        expect(harness.feedbackModule.getFeedbackPrompt()).not.toBe('github-star')
     })
 
     it('is gone for good once dismissed', () => {
@@ -385,9 +393,20 @@ describe('Mac App Store review request', () => {
         mb.hideWindow()
         expect(harness.hideWindow).toHaveBeenCalledTimes(1)
     })
+
+    it('shows no prompt in the window, before or after the store is asked', () => {
+        const { harness, requestReview } = loadWithAddon({ windowOpens: 10 })
+        openWindow(harness)
+        expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
+        expect(requestReview).toHaveBeenCalledTimes(1)
+        expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+    })
 })
 
-describe('Microsoft Store review request', () => {
+describe('Microsoft Store review', () => {
+    const PROMPT = 'microsoft-store-review'
+
     /**
      * Load a Microsoft Store build whose native addon can ask for reviews.
      *
@@ -418,203 +437,350 @@ describe('Microsoft Store review request', () => {
         }
     }
 
-    it('is made for the window 2 seconds after it is opened for the 4th time', () => {
-        const { harness, requestRateAndReview } = loadWithAddon({ windowOpens: 3 })
+    /**
+     * Open the window and say yes to the prompt, which leaves the store's
+     * dialog open.
+     *
+     * @param harness - Loaded module
+     */
+    function openWindowAndAgree(harness: Harness): void {
         openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY - 1)
-        expect(requestRateAndReview).not.toHaveBeenCalled()
-        jest.advanceTimersByTime(1)
-        expect(requestRateAndReview).toHaveBeenCalledTimes(1)
-        expect(requestRateAndReview).toHaveBeenCalledWith(WINDOW_HANDLE)
-        // Recorded as soon as the request is made, before the user has answered
-        expect(harness.config.feedback).toEqual({
-            windowOpens: 4,
-            starPromptDismissed: false,
-            lastReviewRequestTime: Date.now(),
-            lastReviewRequestVersion: VERSION,
-            reviewLeft: false
+        expect(harness.feedbackModule.getFeedbackPrompt()).toBe(PROMPT)
+        harness.feedbackModule.rateInStore()
+    }
+
+    describe('prompt', () => {
+        it('is shown from the 4th time the window is opened', () => {
+            const { harness } = loadWithAddon({ windowOpens: 2 })
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            closeWindow(harness)
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBe(PROMPT)
         })
-    })
 
-    it('keeps the window open until the user has closed the dialog', async () => {
-        const { harness, finish } = loadWithAddon({ windowOpens: 10 })
-        openWindow(harness)
-        mb.hideWindow()
-        expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+        it('is shown every time the window is open until it is answered', () => {
+            const { harness } = loadWithAddon({ windowOpens: 10 })
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBe(PROMPT)
+            closeWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBe(PROMPT)
+        })
 
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        mb.hideWindow()
-        expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+        it('is not shown during the onboarding', () => {
+            const { harness } = loadWithAddon({ windowOpens: 10 })
+            harness.config.firstRun = true
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+        })
 
-        finish({ status: 1, wasUpdated: false, extendedError: 0 })
-        await settle()
-        mb.hideWindow()
-        expect(harness.hideWindow).toHaveBeenCalledTimes(2)
-    })
+        it('does not ask the store, or keep the window open, by being shown', () => {
+            const { harness, requestRateAndReview } = loadWithAddon({ windowOpens: 10 })
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBe(PROMPT)
+            jest.advanceTimersByTime(REVIEW_REQUEST_DELAY * 10)
+            expect(requestRateAndReview).not.toHaveBeenCalled()
+            expect(harness.config.feedback.lastReviewRequestTime).toBeUndefined()
+            expect(harness.config.feedback.lastReviewRequestVersion).toBeUndefined()
+            mb.hideWindow()
+            expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+        })
 
-    it('lets the window be hidden again if the dialog never reports back', () => {
-        const { harness } = loadWithAddon({ windowOpens: 10 })
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        jest.advanceTimersByTime(REVIEW_DIALOG_WINDOW_HOLD_LIMIT - 1)
-        mb.hideWindow()
-        expect(harness.hideWindow).not.toHaveBeenCalled()
-        jest.advanceTimersByTime(1)
-        mb.hideWindow()
-        expect(harness.hideWindow).toHaveBeenCalledTimes(1)
-    })
+        it('takes "not now" for an answer without asking the store', () => {
+            const { harness, requestRateAndReview } = loadWithAddon({ windowOpens: 3 })
+            openWindow(harness)
+            harness.feedbackModule.dismissReviewPrompt()
+            expect(requestRateAndReview).not.toHaveBeenCalled()
+            // Counts as having asked
+            expect(harness.config.feedback).toEqual({
+                windowOpens: 4,
+                starPromptDismissed: false,
+                lastReviewRequestTime: Date.now(),
+                lastReviewRequestVersion: VERSION,
+                reviewLeft: false
+            })
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            closeWindow(harness)
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+        })
 
-    it('goes back to hiding the window when the request fails', async () => {
-        const { harness, fail } = loadWithAddon({ windowOpens: 10 })
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        fail(new Error('-2147467262'))
-        await settle()
-        expect(harness.log.error).toHaveBeenCalledTimes(1)
-        mb.hideWindow()
-        expect(harness.hideWindow).toHaveBeenCalledTimes(1)
-        // The request was made, so it isn't made again for this version
-        expect(harness.config.feedback.lastReviewRequestVersion).toBe(VERSION)
-    })
+        it('is shown again for a later version, 90 days after "not now"', () => {
+            const { harness } = loadWithAddon({ windowOpens: 10 })
+            openWindow(harness)
+            harness.feedbackModule.dismissReviewPrompt()
+            closeWindow(harness)
 
-    it('works alongside the window being kept open during the first run', async () => {
-        const { harness, finish } = loadWithAddon({ windowOpens: 10 })
-        // What `keepWindowOpenDuringFirstRun` does, which happens before any review request
-        let isKeptOpenForFirstRun = true
-        const hideWindow = mb.hideWindow.bind(mb)
-        mb.hideWindow = () => {
-            if (!isKeptOpenForFirstRun) {
-                hideWindow()
+            // The same version long after
+            jest.advanceTimersByTime(89 * DAY)
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            closeWindow(harness)
+
+            // A new version too soon after, then one long enough after
+            const tooSoon = loadWithAddon(harness.config.feedback)
+            setAppVersion('1.3.1')
+            openWindow(tooSoon.harness)
+            expect(tooSoon.harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            closeWindow(tooSoon.harness)
+
+            const later = loadWithAddon(harness.config.feedback)
+            setAppVersion('1.3.1')
+            jest.advanceTimersByTime(DAY)
+            openWindow(later.harness)
+            expect(later.harness.feedbackModule.getFeedbackPrompt()).toBe(PROMPT)
+        })
+
+        it('is not shown when the native addon cannot ask the store', () => {
+            // What version 1.1.0 of the addon exports
+            const requireAddon = jest.fn(() => ({ IDesktopWallpaper: {}, StartupTask: {} }))
+            const harness = load('ms', requireAddon, { windowOpens: 10 })
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            expect(requireAddon).toHaveBeenCalledWith('space-eye-windows-node-api')
+            expect(harness.log.warn).toHaveBeenCalledTimes(1)
+            expect(harness.config.feedback.lastReviewRequestTime).toBeUndefined()
+            mb.hideWindow()
+            expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+
+            // Not tried again until the app is restarted
+            closeWindow(harness)
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            expect(requireAddon).toHaveBeenCalledTimes(1)
+            expect(harness.log.warn).toHaveBeenCalledTimes(1)
+        })
+
+        it('is not shown when the native addon fails to load', () => {
+            const requireAddon = jest.fn(() => {
+                throw new Error('Cannot find module')
+            })
+            const harness = load('ms', requireAddon, { windowOpens: 10 })
+            openWindow(harness)
+            expect(() => harness.feedbackModule.getFeedbackPrompt()).not.toThrow()
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            expect(requireAddon).toHaveBeenCalledTimes(1)
+            expect(harness.log.warn).toHaveBeenCalledTimes(1)
+            expect(harness.config.feedback.lastReviewRequestTime).toBeUndefined()
+        })
+
+        it('is not there in a build that is not from the Microsoft Store', async () => {
+            const requestRateAndReview = jest.fn(async () => ({ status: 0 }))
+            for (const buildType of ['win', 'mac', 'mas']) {
+                const harness = load(
+                    buildType,
+                    { StoreReview: { RequestRateAndReview: requestRateAndReview } },
+                    { windowOpens: 4 }
+                )
+                openWindow(harness)
+                expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+                // Nor does such a build act on an answer to it
+                harness.feedbackModule.dismissReviewPrompt()
+                // eslint-disable-next-line no-await-in-loop
+                await harness.feedbackModule.rateInStore()
+                expect(harness.config.feedback.lastReviewRequestTime).toBeUndefined()
             }
-        }
-
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        isKeptOpenForFirstRun = false
-        mb.hideWindow()
-        expect(harness.hideWindow).not.toHaveBeenCalled()
-
-        finish({ status: 1, wasUpdated: false, extendedError: 0 })
-        await settle()
-        isKeptOpenForFirstRun = true
-        mb.hideWindow()
-        expect(harness.hideWindow).not.toHaveBeenCalled()
-        isKeptOpenForFirstRun = false
-        mb.hideWindow()
-        expect(harness.hideWindow).toHaveBeenCalledTimes(1)
-    })
-
-    it('gives the focus back to a window that lost it to the dialog', async () => {
-        const { harness, finish } = loadWithAddon({ windowOpens: 10 })
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        harness.window.isFocused.mockReturnValue(false)
-        finish({ status: 1, wasUpdated: false, extendedError: 0 })
-        await settle()
-        expect(harness.window.focus).toHaveBeenCalledTimes(1)
-    })
-
-    it('never asks again once the user has left a review', async () => {
-        const { harness, requestRateAndReview, finish } = loadWithAddon({ windowOpens: 10 })
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        finish({ status: 0, wasUpdated: false, extendedError: 0 })
-        await settle()
-        expect(harness.config.feedback.reviewLeft).toBe(true)
-        closeWindow(harness)
-
-        const updated = loadWithAddon(harness.config.feedback)
-        setAppVersion('1.4.0')
-        jest.advanceTimersByTime(400 * DAY)
-        openWindow(updated.harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        expect(updated.requestRateAndReview).not.toHaveBeenCalled()
-        expect(requestRateAndReview).toHaveBeenCalledTimes(1)
-    })
-
-    it.each([1, 2, 3])('asks again later when the request ends with status %d', async status => {
-        const { harness, finish } = loadWithAddon({ windowOpens: 10 })
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        finish({ status, wasUpdated: false, extendedError: 0 })
-        await settle()
-        expect(harness.config.feedback.reviewLeft).toBe(false)
-        closeWindow(harness)
-
-        // A new version too soon after, then one long enough after
-        const tooSoon = loadWithAddon(harness.config.feedback)
-        setAppVersion('1.3.1')
-        jest.advanceTimersByTime(89 * DAY)
-        openWindow(tooSoon.harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        expect(tooSoon.requestRateAndReview).not.toHaveBeenCalled()
-        closeWindow(tooSoon.harness)
-
-        const later = loadWithAddon(harness.config.feedback)
-        setAppVersion('1.3.1')
-        jest.advanceTimersByTime(DAY)
-        openWindow(later.harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        expect(later.requestRateAndReview).toHaveBeenCalledTimes(1)
-    })
-
-    it('does not start a second request while the dialog is open', () => {
-        const { harness, requestRateAndReview } = loadWithAddon({ windowOpens: 10 })
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        setAppVersion('9.9.9')
-        jest.advanceTimersByTime(400 * DAY)
-        closeWindow(harness)
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        expect(requestRateAndReview).toHaveBeenCalledTimes(1)
-    })
-
-    it('is skipped without being recorded when the native addon cannot make it', () => {
-        // What version 1.1.0 of the addon exports
-        const requireAddon = jest.fn(() => ({ IDesktopWallpaper: {}, StartupTask: {} }))
-        const harness = load('ms', requireAddon, { windowOpens: 10 })
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        expect(requireAddon).toHaveBeenCalledWith('space-eye-windows-node-api')
-        expect(harness.log.warn).toHaveBeenCalledTimes(1)
-        expect(harness.config.feedback.lastReviewRequestTime).toBeUndefined()
-        mb.hideWindow()
-        expect(harness.hideWindow).toHaveBeenCalledTimes(1)
-
-        closeWindow(harness)
-        openWindow(harness)
-        jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)
-        expect(requireAddon).toHaveBeenCalledTimes(1)
-    })
-
-    it('is skipped without being recorded when the native addon fails to load', () => {
-        const requireAddon = jest.fn(() => {
-            throw new Error('Cannot find module')
+            expect(requestRateAndReview).not.toHaveBeenCalled()
         })
-        const harness = load('ms', requireAddon, { windowOpens: 10 })
-        openWindow(harness)
-        expect(() => jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)).not.toThrow()
-        expect(harness.log.warn).toHaveBeenCalledTimes(1)
-        expect(harness.config.feedback.lastReviewRequestTime).toBeUndefined()
     })
 
-    it('logs an error thrown by the native call and lets the window be hidden', async () => {
-        const requestRateAndReview = jest.fn(() => {
-            throw new TypeError('The window handle must be a Buffer')
+    describe('request', () => {
+        it('is made for the window once the user agrees', () => {
+            const { harness, requestRateAndReview } = loadWithAddon({ windowOpens: 3 })
+            openWindowAndAgree(harness)
+            expect(requestRateAndReview).toHaveBeenCalledTimes(1)
+            expect(requestRateAndReview).toHaveBeenCalledWith(WINDOW_HANDLE)
+            // Recorded as soon as the request is made, before the user has answered
+            expect(harness.config.feedback).toEqual({
+                windowOpens: 4,
+                starPromptDismissed: false,
+                lastReviewRequestTime: Date.now(),
+                lastReviewRequestVersion: VERSION,
+                reviewLeft: false
+            })
+            // The prompt has done its job
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
         })
-        const harness = load(
-            'ms',
-            { StoreReview: { RequestRateAndReview: requestRateAndReview } },
-            { windowOpens: 10 }
+
+        it('is not made for an agreement that no prompt asked for', async () => {
+            // Not enough window opens yet
+            const early = loadWithAddon({ windowOpens: 1 })
+            openWindow(early.harness)
+            await early.harness.feedbackModule.rateInStore()
+            expect(early.requestRateAndReview).not.toHaveBeenCalled()
+
+            // The window is closed
+            const closed = loadWithAddon({ windowOpens: 10 })
+            await closed.harness.feedbackModule.rateInStore()
+            expect(closed.requestRateAndReview).not.toHaveBeenCalled()
+
+            // The user is still in the onboarding
+            const onboarding = loadWithAddon({ windowOpens: 10 })
+            onboarding.harness.config.firstRun = true
+            openWindow(onboarding.harness)
+            await onboarding.harness.feedbackModule.rateInStore()
+            expect(onboarding.requestRateAndReview).not.toHaveBeenCalled()
+
+            // The user has already answered for this version
+            const answered = loadWithAddon({ windowOpens: 10 })
+            openWindow(answered.harness)
+            answered.harness.feedbackModule.dismissReviewPrompt()
+            await answered.harness.feedbackModule.rateInStore()
+            expect(answered.requestRateAndReview).not.toHaveBeenCalled()
+        })
+
+        it('keeps the window open until the user has closed the dialog', async () => {
+            const { harness, finish } = loadWithAddon({ windowOpens: 10 })
+            openWindow(harness)
+            mb.hideWindow()
+            expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+
+            openWindowAndAgree(harness)
+            mb.hideWindow()
+            expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+
+            finish({ status: 1, wasUpdated: false, extendedError: 0 })
+            await settle()
+            mb.hideWindow()
+            expect(harness.hideWindow).toHaveBeenCalledTimes(2)
+        })
+
+        it('lets the window be hidden again if the dialog never reports back', () => {
+            const { harness } = loadWithAddon({ windowOpens: 10 })
+            openWindowAndAgree(harness)
+            jest.advanceTimersByTime(REVIEW_DIALOG_WINDOW_HOLD_LIMIT - 1)
+            mb.hideWindow()
+            expect(harness.hideWindow).not.toHaveBeenCalled()
+            jest.advanceTimersByTime(1)
+            mb.hideWindow()
+            expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+        })
+
+        it('goes back to hiding the window when the request fails', async () => {
+            const { harness, fail } = loadWithAddon({ windowOpens: 10 })
+            openWindowAndAgree(harness)
+            fail(new Error('-2147467262'))
+            await settle()
+            expect(harness.log.error).toHaveBeenCalledTimes(1)
+            mb.hideWindow()
+            expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+            // The request was made, so the user isn't asked again for this version
+            expect(harness.config.feedback.lastReviewRequestVersion).toBe(VERSION)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+        })
+
+        it('works alongside the window being kept open during the first run', async () => {
+            const { harness, finish } = loadWithAddon({ windowOpens: 10 })
+            // What `keepWindowOpenDuringFirstRun` does, which happens before any review request
+            let isKeptOpenForFirstRun = true
+            const hideWindow = mb.hideWindow.bind(mb)
+            mb.hideWindow = () => {
+                if (!isKeptOpenForFirstRun) {
+                    hideWindow()
+                }
+            }
+
+            openWindowAndAgree(harness)
+            isKeptOpenForFirstRun = false
+            mb.hideWindow()
+            expect(harness.hideWindow).not.toHaveBeenCalled()
+
+            finish({ status: 1, wasUpdated: false, extendedError: 0 })
+            await settle()
+            isKeptOpenForFirstRun = true
+            mb.hideWindow()
+            expect(harness.hideWindow).not.toHaveBeenCalled()
+            isKeptOpenForFirstRun = false
+            mb.hideWindow()
+            expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+        })
+
+        it('gives the focus back to a window that lost it to the dialog', async () => {
+            const { harness, finish } = loadWithAddon({ windowOpens: 10 })
+            openWindowAndAgree(harness)
+            harness.window.isFocused.mockReturnValue(false)
+            finish({ status: 1, wasUpdated: false, extendedError: 0 })
+            await settle()
+            expect(harness.window.focus).toHaveBeenCalledTimes(1)
+        })
+
+        it('never asks again once the user has left a review', async () => {
+            const { harness, requestRateAndReview, finish } = loadWithAddon({ windowOpens: 10 })
+            openWindowAndAgree(harness)
+            finish({ status: 0, wasUpdated: false, extendedError: 0 })
+            await settle()
+            expect(harness.config.feedback.reviewLeft).toBe(true)
+            closeWindow(harness)
+
+            const updated = loadWithAddon(harness.config.feedback)
+            setAppVersion('1.4.0')
+            jest.advanceTimersByTime(400 * DAY)
+            openWindow(updated.harness)
+            expect(updated.harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            await updated.harness.feedbackModule.rateInStore()
+            expect(updated.requestRateAndReview).not.toHaveBeenCalled()
+            expect(requestRateAndReview).toHaveBeenCalledTimes(1)
+        })
+
+        it.each([1, 2, 3])(
+            'asks again later when the request ends with status %d',
+            async status => {
+                const { harness, finish } = loadWithAddon({ windowOpens: 10 })
+                openWindowAndAgree(harness)
+                finish({ status, wasUpdated: false, extendedError: 0 })
+                await settle()
+                expect(harness.config.feedback.reviewLeft).toBe(false)
+                expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+                closeWindow(harness)
+
+                // A new version too soon after, then one long enough after
+                const tooSoon = loadWithAddon(harness.config.feedback)
+                setAppVersion('1.3.1')
+                jest.advanceTimersByTime(89 * DAY)
+                openWindow(tooSoon.harness)
+                expect(tooSoon.harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+                closeWindow(tooSoon.harness)
+
+                const later = loadWithAddon(harness.config.feedback)
+                setAppVersion('1.3.1')
+                jest.advanceTimersByTime(DAY)
+                openWindowAndAgree(later.harness)
+                expect(later.requestRateAndReview).toHaveBeenCalledTimes(1)
+            }
         )
-        openWindow(harness)
-        expect(() => jest.advanceTimersByTime(REVIEW_REQUEST_DELAY)).not.toThrow()
-        await settle()
-        expect(harness.log.error).toHaveBeenCalledTimes(1)
-        expect(harness.config.feedback.lastReviewRequestTime).toBeUndefined()
-        mb.hideWindow()
-        expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+
+        it('does not start a second request while the dialog is open', () => {
+            const { harness, requestRateAndReview } = loadWithAddon({ windowOpens: 10 })
+            openWindowAndAgree(harness)
+            setAppVersion('9.9.9')
+            jest.advanceTimersByTime(400 * DAY)
+            closeWindow(harness)
+            openWindow(harness)
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+            harness.feedbackModule.rateInStore()
+            expect(requestRateAndReview).toHaveBeenCalledTimes(1)
+        })
+
+        it('logs an error thrown by the native call and lets the window be hidden', async () => {
+            const requestRateAndReview = jest.fn(() => {
+                throw new TypeError('The window handle must be a Buffer')
+            })
+            const harness = load(
+                'ms',
+                { StoreReview: { RequestRateAndReview: requestRateAndReview } },
+                { windowOpens: 10 }
+            )
+            openWindow(harness)
+            await expect(harness.feedbackModule.rateInStore()).resolves.toBeUndefined()
+            expect(harness.log.error).toHaveBeenCalledTimes(1)
+            expect(harness.config.feedback.lastReviewRequestTime).toBeUndefined()
+            mb.hideWindow()
+            expect(harness.hideWindow).toHaveBeenCalledTimes(1)
+            // Asking didn't work, so the user isn't asked again until the app is restarted
+            expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+        })
     })
 })
