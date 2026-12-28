@@ -26,6 +26,7 @@ import {
     GET_SATELLITE_CONFIG_CHANNEL,
     UPDATE_CUSTOM_VIEW_CHANNEL
 } from '../../../shared/IpcDefinitions'
+import { t } from '../../../shared/localization'
 import { Button, Page } from '../ui/controls'
 import { Group, PageHeader, Row, RowText, Select } from '../ui/form'
 import OnPicture from '../ui/OnPicture'
@@ -346,12 +347,13 @@ const CustomViewPage: React.FC = () => {
         return <Redirect to={redirectPath} />
     }
 
-    // Resolution the wallpaper will have, which is cropped from the highest resolution image
-    let resolution: string | undefined
+    // Says the resolution the wallpaper will have, which is cropped from the highest resolution
+    // image
+    let resolutionNote: string | undefined
     if (selectedView !== undefined) {
         const [imageWidth, imageHeight] = getLargestImageSource(selectedView).dimensions
         const { width, height } = cropRegionToPixels(crop, imageWidth, imageHeight)
-        resolution = `${width} × ${height} pixels`
+        resolutionNote = t('The wallpaper will be {width} × {height} pixels.', { width, height })
     }
 
     /**
@@ -363,17 +365,17 @@ const CustomViewPage: React.FC = () => {
     return (
         <Page>
             <PageHeader
-                title={isEditing ? 'Edit custom view' : 'New custom view'}
+                title={isEditing ? t('Edit custom view') : t('New custom view')}
                 onBack={cancel}
-                backLabel="Cancel"
+                backLabel={t('Cancel')}
             />
             <Body>
                 {configState === LoadingState.loaded && (
                     <Group>
                         <Row>
-                            <RowText>Satellite</RowText>
+                            <RowText>{t('Satellite')}</RowText>
                             <Select
-                                aria-label="Satellite"
+                                aria-label={t('Satellite')}
                                 value={sourceViewId ?? ''}
                                 onChange={event => setSourceViewId(Number(event.target.value))}
                             >
@@ -395,14 +397,14 @@ const CustomViewPage: React.FC = () => {
                                 <CropFramePlaceholder>
                                     {previewFailed ? (
                                         <>
-                                            Couldn’t download the image
+                                            {t('Couldn’t download the image')}
                                             <Button
                                                 onClick={() =>
                                                     selectedView !== undefined &&
                                                     loadPreviewImage(selectedView)
                                                 }
                                             >
-                                                Try again
+                                                {t('Try again')}
                                             </Button>
                                         </>
                                     ) : (
@@ -415,11 +417,11 @@ const CustomViewPage: React.FC = () => {
                 )}
                 {configState === LoadingState.loaded && (
                     <Hint>
-                        Drag the rectangle to move it, or its handles to resize it.
-                        {resolution !== undefined && (
+                        {t('Drag the rectangle to move it, or its handles to resize it.')}
+                        {resolutionNote !== undefined && (
                             <>
                                 <br />
-                                The wallpaper will be {resolution}.
+                                {resolutionNote}
                             </>
                         )}
                     </Hint>
@@ -430,12 +432,14 @@ const CustomViewPage: React.FC = () => {
                     </Message>
                 )}
                 {configState === LoadingState.failed && (
-                    <Message>Unable to load the satellite views</Message>
+                    <Message>{t('Unable to load the satellite views')}</Message>
                 )}
                 <Spacer />
                 {saveFailed && (
                     <Hint isError style={{ margin: '0 24px 10px' }}>
-                        Unable to {isEditing ? 'save' : 'create'} the custom view. Please try again.
+                        {isEditing
+                            ? t('Unable to save the custom view. Please try again.')
+                            : t('Unable to create the custom view. Please try again.')}
                     </Hint>
                 )}
                 <ButtonRow>
@@ -445,11 +449,11 @@ const CustomViewPage: React.FC = () => {
                             disabled={isSaving}
                             onClick={() => setIsDeleteDialogOpen(true)}
                         >
-                            Delete
+                            {t('Delete')}
                         </DangerButton>
                     )}
                     <Spacer />
-                    <Button onClick={cancel}>Cancel</Button>
+                    <Button onClick={cancel}>{t('Cancel')}</Button>
                     <Button
                         variant="primary"
                         disabled={
@@ -459,20 +463,21 @@ const CustomViewPage: React.FC = () => {
                         }
                         onClick={onConfirm}
                     >
-                        {isEditing ? 'Save changes' : 'Create view'}
+                        {isEditing ? t('Save changes') : t('Create view')}
                     </Button>
                 </ButtonRow>
             </Body>
             <Dialog open={isDeleteDialogOpen} onClose={() => setIsDeleteDialogOpen(false)}>
                 <DialogBody>
-                    <h2>Delete {editedView?.name}?</h2>
+                    <h2>{t('Delete {name}?', { name: editedView?.name ?? '' })}</h2>
                     <p>
-                        If this view is on your desktop, the wallpaper will go back to the Full Disk
-                        view from the same satellite.
+                        {t(
+                            'If this view is on your desktop, the wallpaper will go back to the Full Disk view from the same satellite.'
+                        )}
                     </p>
                     <DialogButtons>
-                        <Button onClick={() => setIsDeleteDialogOpen(false)}>Cancel</Button>
-                        <DangerButton onClick={onDelete}>Delete</DangerButton>
+                        <Button onClick={() => setIsDeleteDialogOpen(false)}>{t('Cancel')}</Button>
+                        <DangerButton onClick={onDelete}>{t('Delete')}</DangerButton>
                     </DialogButtons>
                 </DialogBody>
             </Dialog>

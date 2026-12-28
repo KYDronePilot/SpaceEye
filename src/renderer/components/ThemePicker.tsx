@@ -3,6 +3,7 @@ import * as React from 'react'
 import styled from 'styled-components'
 
 import { GET_THEME, SET_THEME } from '../../shared/IpcDefinitions'
+import { t } from '../../shared/localization'
 import { DEFAULT_THEME, sanitizeTheme, ThemeChoice } from '../../shared/theme'
 import { SKIN_NAME } from '../skin'
 import { TabOption, Tabs } from './ui/controls'
@@ -10,12 +11,19 @@ import { Select } from './ui/form'
 
 const IS_MAC = SKIN_NAME === 'mac'
 
-const OPTIONS: TabOption<ThemeChoice>[] = [
-    // Windows has its own words for following the system
-    { id: 'system', label: IS_MAC ? 'System' : 'Use system setting' },
-    { id: 'light', label: 'Light' },
-    { id: 'dark', label: 'Dark' }
-]
+/**
+ * Get the themes to choose from, with their names in the user's language.
+ *
+ * @returns Themes in the order they are offered
+ */
+function getOptions(): TabOption<ThemeChoice>[] {
+    return [
+        // Windows has its own words for following the system
+        { id: 'system', label: IS_MAC ? t('System') : t('Use system setting') },
+        { id: 'light', label: t('Light') },
+        { id: 'dark', label: t('Dark') }
+    ]
+}
 
 /**
  * Holds the three choices side by side, at the end of a row (the macOS look).
@@ -51,20 +59,21 @@ const ThemePicker: React.FC = () => {
         ipc.callMain<ThemeChoice>(SET_THEME, newTheme)
     }
 
+    const options = getOptions()
     if (IS_MAC) {
         return (
             <Segments>
-                <Tabs label="Theme" options={OPTIONS} value={theme} onChange={change} />
+                <Tabs label={t('Theme')} options={options} value={theme} onChange={change} />
             </Segments>
         )
     }
     return (
         <Select
-            aria-label="Theme"
+            aria-label={t('Theme')}
             value={theme}
             onChange={event => change(sanitizeTheme(event.target.value))}
         >
-            {OPTIONS.map(option => (
+            {options.map(option => (
                 <option value={option.id} key={option.id}>
                     {option.label}
                 </option>

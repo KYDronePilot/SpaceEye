@@ -25,6 +25,7 @@ import {
     SET_WALLPAPER_TARGET_MODE,
     SHOW_ON_CURRENT_DESKTOPS
 } from '../../shared/IpcDefinitions'
+import { t } from '../../shared/localization'
 import { DEFAULT_FIT_SCALE, MAX_FIT_SCALE, MIN_FIT_SCALE } from '../../shared/wallpaper_layout'
 import { byScheme, ink, SKIN_NAME } from '../skin'
 import ThemePicker from './ThemePicker'
@@ -210,7 +211,7 @@ const Choice: React.FC<ChoiceProps> = props => (
  * @returns Name of the display
  */
 function getDisplayName(display: DisplayChoice, index: number): string {
-    return display.label !== '' ? display.label : `Display ${index + 1}`
+    return display.label !== '' ? display.label : t('Display {number}', { number: index + 1 })
 }
 
 /**
@@ -257,22 +258,22 @@ const MacWallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
     const isChoosing = mode === WallpaperTargetMode.selected
     return (
         <>
-            <SectionLabel>Show on</SectionLabel>
+            <SectionLabel>{t('Show on')}</SectionLabel>
             <Group>
                 <ControlRow>
                     <RowText>
                         <Tabs
-                            label="Where to show the wallpaper"
+                            label={t('Where to show the wallpaper')}
                             options={[
                                 {
                                     id: WallpaperTargetMode.all,
                                     label: hasDesktops
-                                        ? 'All displays and desktops'
-                                        : 'All displays'
+                                        ? t('All displays and desktops')
+                                        : t('All displays')
                                 },
                                 {
                                     id: WallpaperTargetMode.selected,
-                                    label: 'Only the ones I choose'
+                                    label: t('Only the ones I choose')
                                 }
                             ]}
                             value={mode}
@@ -289,7 +290,7 @@ const MacWallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
                                 <small>{getDisplaySize(display)}</small>
                             </RowText>
                             <Switch
-                                label={`Show on ${getDisplayName(display, i)}`}
+                                label={t('Show on {name}', { name: getDisplayName(display, i) })}
                                 isChecked={display.isEnabled}
                                 onChange={isEnabled => onChangeDisplay(display.id, isEnabled)}
                             />
@@ -298,13 +299,13 @@ const MacWallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
                 {isChoosing && hasDesktops && (
                     <Row>
                         <RowText>
-                            <small>Add the desktop you are on now</small>
+                            <small>{t('Add the desktop you are on now')}</small>
                         </RowText>
                         <Button
                             disabled={!displays.some(display => display.isEnabled)}
                             onClick={onShowOnCurrentDesktops}
                         >
-                            Show on this desktop
+                            {t('Show on this desktop')}
                         </Button>
                     </Row>
                 )}
@@ -312,11 +313,12 @@ const MacWallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
             {isChoosing && (
                 <Footnote>
                     {hasDesktops
-                        ? 'Only desktops (Spaces) already showing SpaceEye are kept up to date. ' +
-                          'To add the desktop you are on, pick a view or use the button above. ' +
-                          'To remove one, give it another wallpaper in System Settings.'
-                        : 'A display that is turned off keeps the wallpaper it has until you ' +
-                          'choose another one for it.'}
+                        ? t(
+                              'Only desktops (Spaces) already showing SpaceEye are kept up to date. To add the desktop you are on, pick a view or use the button above. To remove one, give it another wallpaper in System Settings.'
+                          )
+                        : t(
+                              'A display that is turned off keeps the wallpaper it has until you choose another one for it.'
+                          )}
                 </Footnote>
             )}
         </>
@@ -333,17 +335,17 @@ const WindowsWallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
     const { settings, onChangeMode, onChangeDisplay, onShowOnCurrentDesktops } = props
     const { mode, displays, hasDesktops } = settings
     const isChoosing = mode === WallpaperTargetMode.selected
-    const allLabel = hasDesktops ? 'All displays and desktops' : 'All displays'
+    const allLabel = hasDesktops ? t('All displays and desktops') : t('All displays')
     return (
         <Group>
             <Row>
                 <DisplayIcon size={18} />
                 <RowText>
-                    Show on
-                    <small>{isChoosing ? 'Only the displays I choose' : allLabel}</small>
+                    {t('Show on')}
+                    <small>{isChoosing ? t('Only the displays I choose') : allLabel}</small>
                 </RowText>
             </Row>
-            <Choices role="radiogroup" aria-label="Where to show the wallpaper">
+            <Choices role="radiogroup" aria-label={t('Where to show the wallpaper')}>
                 <Choice
                     id="wallpaper-targets-all"
                     type="radio"
@@ -358,7 +360,7 @@ const WindowsWallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
                     isChecked={isChoosing}
                     onChange={() => onChangeMode(WallpaperTargetMode.selected)}
                 >
-                    Only the ones I choose
+                    {t('Only the ones I choose')}
                 </Choice>
                 {isChoosing && (
                     <NestedChoices>
@@ -376,22 +378,24 @@ const WindowsWallpaperTargets: React.FC<WallpaperTargetsProps> = props => {
                         {hasDesktops ? (
                             <>
                                 <small>
-                                    Only desktops already showing SpaceEye are kept up to date. To
-                                    add the desktop you are on, pick a view or use the button below.
+                                    {t(
+                                        'Only desktops already showing SpaceEye are kept up to date. To add the desktop you are on, pick a view or use the button below.'
+                                    )}
                                 </small>
                                 <div>
                                     <Button
                                         disabled={!displays.some(display => display.isEnabled)}
                                         onClick={onShowOnCurrentDesktops}
                                     >
-                                        Show on this desktop
+                                        {t('Show on this desktop')}
                                     </Button>
                                 </div>
                             </>
                         ) : (
                             <small>
-                                A display that is turned off keeps the wallpaper it has until you
-                                choose another one for it.
+                                {t(
+                                    'A display that is turned off keeps the wallpaper it has until you choose another one for it.'
+                                )}
                             </small>
                         )}
                     </NestedChoices>
@@ -442,7 +446,7 @@ const FullDiskSizeSlider: React.FC<Pick<
     'fullDiskScale' | 'onChangeFullDiskScale' | 'onCommitFullDiskScale'
 >> = props => (
     <Slider
-        label="Size of full disk views"
+        label={t('Size of full disk views')}
         min={MIN_FIT_SCALE * 100}
         max={MAX_FIT_SCALE * 100}
         step={5}
@@ -460,12 +464,12 @@ const FullDiskSizeSlider: React.FC<Pick<
  */
 const MacSettings: React.FC<SettingsProps> = props => (
     <>
-        <SectionLabel>General</SectionLabel>
+        <SectionLabel>{t('General')}</SectionLabel>
         <Group>
             <Row>
-                <RowText>Start at login</RowText>
+                <RowText>{t('Start at login')}</RowText>
                 <Switch
-                    label="Start at login"
+                    label={t('Start at login')}
                     isChecked={props.shouldStartOnLogin}
                     onChange={props.onClickStartOnLoginSwitch}
                 />
@@ -473,24 +477,24 @@ const MacSettings: React.FC<SettingsProps> = props => (
             {/* Not offered if downloaded from an app store, which does the updating */}
             {!IS_STORE_BUILD && (
                 <Row>
-                    <RowText>Update automatically</RowText>
+                    <RowText>{t('Update automatically')}</RowText>
                     <Switch
-                        label="Update automatically"
+                        label={t('Update automatically')}
                         isChecked={props.autoUpdate}
                         onChange={props.onClickAutoUpdateSwitch}
                     />
                 </Row>
             )}
             <Row>
-                <RowText>Theme</RowText>
+                <RowText>{t('Theme')}</RowText>
                 <ThemePicker />
             </Row>
         </Group>
 
-        <SectionLabel>Full disk views</SectionLabel>
+        <SectionLabel>{t('Full disk views')}</SectionLabel>
         <Group>
             <Row>
-                <RowText>Size on screen</RowText>
+                <RowText>{t('Size on screen')}</RowText>
                 <RowValue>{Math.round(props.fullDiskScale * 100)}%</RowValue>
             </Row>
             <ControlRow>
@@ -498,8 +502,9 @@ const MacSettings: React.FC<SettingsProps> = props => (
             </ControlRow>
         </Group>
         <Footnote>
-            How much of the screen a full disk view of the Earth takes up. It always stays clear of
-            the menu bar and Dock.
+            {t(
+                'How much of the screen a full disk view of the Earth takes up. It always stays clear of the menu bar and Dock.'
+            )}
         </Footnote>
 
         {hasTargetChoice(props.displayTargets) && (
@@ -511,31 +516,35 @@ const MacSettings: React.FC<SettingsProps> = props => (
             />
         )}
 
-        <SectionLabel>About</SectionLabel>
+        <SectionLabel>{t('About')}</SectionLabel>
         <Group>
             <Row>
                 <AppIcon src={infoIcon} alt="" />
                 <RowText>SpaceEye</RowText>
-                <RowValue style={{ userSelect: 'text' }}>Version {APP_VERSION}</RowValue>
+                <RowValue style={{ userSelect: 'text' }}>
+                    {t('Version {version}', { version: APP_VERSION })}
+                </RowValue>
             </Row>
             <LinkRow onClick={openAcknowledgements}>
-                <RowText>Acknowledgements</RowText>
+                <RowText>{t('Acknowledgements')}</RowText>
                 <Faint>
                     <ChevronRightIcon size={14} />
                 </Faint>
             </LinkRow>
             <LinkRow onClick={openBugReports}>
-                <RowText>Report a bug</RowText>
+                <RowText>{t('Report a bug')}</RowText>
                 <Faint>
                     <ChevronRightIcon size={14} />
                 </Faint>
             </LinkRow>
         </Group>
-        <Footnote>Copyright &copy; 2020 Michael Galliers. {APP_LICENSE} License.</Footnote>
+        <Footnote>
+            {t('Copyright © 2020 Michael Galliers. {license} License.', { license: APP_LICENSE })}
+        </Footnote>
 
         <QuitRow>
             <Button fullWidth large onClick={props.onClickQuit}>
-                Quit SpaceEye
+                {t('Quit SpaceEye')}
             </Button>
         </QuitRow>
     </>
@@ -553,11 +562,11 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
             <Row>
                 <PowerIcon size={18} />
                 <RowText>
-                    Start with Windows
-                    <small>Open SpaceEye when you sign in</small>
+                    {t('Start with Windows')}
+                    <small>{t('Open SpaceEye when you sign in')}</small>
                 </RowText>
                 <Switch
-                    label="Start with Windows"
+                    label={t('Start with Windows')}
                     isChecked={props.shouldStartOnLogin}
                     onChange={props.onClickStartOnLoginSwitch}
                 />
@@ -569,11 +578,11 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
                 <Row>
                     <RefreshIcon size={18} />
                     <RowText>
-                        Update automatically
-                        <small>Install new versions in the background</small>
+                        {t('Update automatically')}
+                        <small>{t('Install new versions in the background')}</small>
                     </RowText>
                     <Switch
-                        label="Update automatically"
+                        label={t('Update automatically')}
                         isChecked={props.autoUpdate}
                         onChange={props.onClickAutoUpdateSwitch}
                     />
@@ -584,8 +593,8 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
             <Row>
                 <ThemeIcon size={18} />
                 <RowText>
-                    Theme
-                    <small>Light, dark, or the same as Windows</small>
+                    {t('Theme')}
+                    <small>{t('Light, dark, or the same as Windows')}</small>
                 </RowText>
                 <ThemePicker />
             </Row>
@@ -594,8 +603,8 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
             <Row>
                 <GlobeIcon size={18} />
                 <RowText>
-                    Full disk size
-                    <small>How much of the screen the Earth fills</small>
+                    {t('Full disk size')}
+                    <small>{t('How much of the screen the Earth fills')}</small>
                 </RowText>
                 <RowValue>{Math.round(props.fullDiskScale * 100)}%</RowValue>
                 <div style={{ display: 'flex', flex: 'none', width: 110 }}>
@@ -615,20 +624,23 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
             <Row>
                 <InfoCircleIcon size={18} />
                 <RowText>
-                    About SpaceEye
+                    {t('About SpaceEye')}
                     <small style={{ userSelect: 'text' }}>
-                        Version {APP_VERSION} · {APP_LICENSE} License · &copy; 2020 Michael Galliers
+                        {t('Version {version} · {license} License · © 2020 Michael Galliers', {
+                            version: APP_VERSION,
+                            license: APP_LICENSE
+                        })}
                     </small>
                 </RowText>
             </Row>
             <Row style={{ minHeight: 0, gap: 8, justifyContent: 'flex-end' }}>
-                <Button onClick={openAcknowledgements}>Acknowledgements</Button>
-                <Button onClick={openBugReports}>Report a bug</Button>
+                <Button onClick={openAcknowledgements}>{t('Acknowledgements')}</Button>
+                <Button onClick={openBugReports}>{t('Report a bug')}</Button>
             </Row>
         </Group>
         <QuitRow>
             <Button fullWidth onClick={props.onClickQuit}>
-                Quit SpaceEye
+                {t('Quit SpaceEye')}
             </Button>
         </QuitRow>
     </>
@@ -642,7 +654,7 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
  */
 const Settings: React.FC<SettingsProps> = props => (
     <Page>
-        <PageHeader title="Settings" onBack={props.onClickBack} />
+        <PageHeader title={t('Settings')} onBack={props.onClickBack} />
         <PageBody>
             {SKIN_NAME === 'mac' ? <MacSettings {...props} /> : <WindowsSettings {...props} />}
         </PageBody>

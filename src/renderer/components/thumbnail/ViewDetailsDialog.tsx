@@ -4,6 +4,7 @@ import * as React from 'react'
 import Moment from 'react-moment'
 import styled from 'styled-components'
 
+import { t } from '../../../shared/localization'
 import { Button } from '../ui/controls'
 
 const Content = styled.div`
@@ -55,6 +56,9 @@ const Explanation = styled.div`
 `
 
 interface TableEntryProps {
+    /**
+     * What the entry is about, with the colon that ends it
+     */
     name: string
     value: string | React.ReactNode
     explanation?: string
@@ -63,7 +67,7 @@ interface TableEntryProps {
 const TableEntry: React.FC<TableEntryProps> = props => {
     return (
         <tr>
-            <KeyTd>{props.name}:</KeyTd>
+            <KeyTd>{props.name}</KeyTd>
             <ValueTd>
                 {props.value}
                 {props.explanation && <Explanation>{props.explanation}</Explanation>}
@@ -72,18 +76,42 @@ const TableEntry: React.FC<TableEntryProps> = props => {
     )
 }
 
-enum StatusType {
-    nominal = 'Nominal',
-    backup = 'Backup mode',
-    failed = 'Failed'
+/**
+ * How a view is doing, in the user's language.
+ */
+interface Status {
+    name: string
+    /**
+     * What it means for the user, if it needs saying
+     */
+    explanation?: string
 }
 
-const statusExplanations = {
-    [StatusType.nominal]: undefined,
-    [StatusType.backup]:
-        'A live image is currently unavailable, so one from a previous day is being shown instead.',
-    [StatusType.failed]:
-        'Failed to download the thumbnail (and likely the full sized image) for this view.'
+/**
+ * Describe how a view is doing.
+ *
+ * @param isBackup - Whether an image from an earlier day is standing in for the live one
+ * @param failed - Whether the image couldn't be downloaded
+ * @returns Status of the view
+ */
+function getStatus(isBackup?: boolean, failed?: boolean): Status {
+    if (failed === true) {
+        return {
+            name: t('Failed'),
+            explanation: t(
+                'Failed to download the thumbnail (and likely the full sized image) for this view.'
+            )
+        }
+    }
+    if (isBackup === true) {
+        return {
+            name: t('Backup mode'),
+            explanation: t(
+                'A live image is currently unavailable, so one from a previous day is being shown instead.'
+            )
+        }
+    }
+    return { name: t('Nominal') }
 }
 
 interface ViewDetailsDialogProps {
@@ -123,12 +151,7 @@ const ViewDetailsDialog: React.FC<ViewDetailsDialogProps> = props => {
         updateInterval,
         failed
     } = props
-    let status: StatusType
-    if (failed === true) {
-        status = StatusType.failed
-    } else {
-        status = isBackup === true ? StatusType.backup : StatusType.nominal
-    }
+    const status = getStatus(isBackup, failed)
     return (
         <Dialog
             open={visible}
@@ -143,29 +166,31 @@ const ViewDetailsDialog: React.FC<ViewDetailsDialogProps> = props => {
                 <PropertyTable>
                     <tbody>
                         <TableEntry
-                            name="Status"
-                            value={status}
-                            explanation={statusExplanations[status]}
+                            name={t('Status:')}
+                            value={status.name}
+                            explanation={status.explanation}
                         />
                         {downloaded !== undefined && (
                             <TableEntry
-                                name="Image downloaded"
+                                name={t('Image downloaded:')}
                                 value={<Moment date={downloaded} fromNow />}
                             />
                         )}
                         {imageTaken !== undefined && (
                             <TableEntry
-                                name="Image taken"
+                                name={t('Image taken:')}
                                 value={<Moment date={imageTaken} fromNow />}
                             />
                         )}
                         <TableEntry
-                            name="Updates every"
-                            value={`${(updateInterval / 60).toFixed(0)} minutes`}
+                            name={t('Updates every:')}
+                            value={t('{count} minutes', {
+                                count: (updateInterval / 60).toFixed(0)
+                            })}
                         />
                     </tbody>
                 </PropertyTable>
-                <Button onClick={onClose}>Done</Button>
+                <Button onClick={onClose}>{t('Done')}</Button>
             </Content>
         </Dialog>
     )

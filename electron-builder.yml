@@ -19,7 +19,8 @@ mac:
       arch: [x64, arm64]
     - target: zip
       arch: [x64, arm64]
-  electronLanguages: [en]
+  # The languages the app's text comes in (src/shared/localization.ts)
+  electronLanguages: [en, zh_CN]
   extendInfo:
     LSUIElement: true
   publish: [github]

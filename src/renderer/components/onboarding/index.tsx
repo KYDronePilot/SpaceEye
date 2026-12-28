@@ -13,6 +13,7 @@ import {
     SET_AUTO_UPDATE,
     SET_START_ON_LOGIN
 } from '../../../shared/IpcDefinitions'
+import { t, translateViewName } from '../../../shared/localization'
 import { bySkin, ink, macGlass, SKIN_NAME } from '../../skin'
 import ThemePicker from '../ThemePicker'
 import { Button, Page } from '../ui/controls'
@@ -201,6 +202,9 @@ const Actions = styled.div`
  */
 interface CurrentView {
     satelliteName: string
+    /**
+     * Name of the view, in the user's language
+     */
     viewName: string
     isFullDisk: boolean
     /**
@@ -236,7 +240,7 @@ function useCurrentView(hasViewSet: boolean): CurrentView | undefined {
                 if (view !== undefined) {
                     const details = {
                         satelliteName: satellite.name,
-                        viewName: view.name,
+                        viewName: translateViewName(view.name),
                         isFullDisk: isFullDiskView(view)
                     }
                     setCurrentView(details)
@@ -307,18 +311,22 @@ const FirstRun: React.FC<FirstRunProps> = props => {
         <Page>
             {isMac && (
                 <MenuBarPointer>
-                    SpaceEye lives up here, in your menu bar
+                    {t('SpaceEye lives up here, in your menu bar')}
                     <ArrowUpIcon size={14} />
                 </MenuBarPointer>
             )}
             <Content>
-                <Title>{hasViewSet ? 'Your desktop is now live' : 'Welcome to SpaceEye'}</Title>
+                <Title>
+                    {hasViewSet ? t('Your desktop is now live') : t('Welcome to SpaceEye')}
+                </Title>
                 <Explanation>
                     {hasViewSet
-                        ? 'SpaceEye picked a view of the Earth for your time zone and keeps it ' +
-                          'up to date in the background. Change it any time.'
-                        : 'Pick a view of the Earth, and SpaceEye keeps it on your desktop, ' +
-                          'always up to date with the latest image from space.'}
+                        ? t(
+                              'SpaceEye picked a view of the Earth for your time zone and keeps it up to date in the background. Change it any time.'
+                          )
+                        : t(
+                              'Pick a view of the Earth, and SpaceEye keeps it on your desktop, always up to date with the latest image from space.'
+                          )}
                 </Explanation>
                 {hasViewSet && (
                     <Preview>
@@ -337,7 +345,7 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                             </PreviewLabel>
                         )}
                         <OnPicture>
-                            <PreviewButton onClick={finish}>Choose another</PreviewButton>
+                            <PreviewButton onClick={finish}>{t('Choose another')}</PreviewButton>
                         </OnPicture>
                     </Preview>
                 )}
@@ -346,11 +354,11 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                         <Row>
                             {!isMac && <PowerIcon size={18} />}
                             <RowText>
-                                {isMac ? 'Start at login' : 'Start with Windows'}
-                                <small>Keep the view live after a restart</small>
+                                {isMac ? t('Start at login') : t('Start with Windows')}
+                                <small>{t('Keep the view live after a restart')}</small>
                             </RowText>
                             <Switch
-                                label={isMac ? 'Start at login' : 'Start with Windows'}
+                                label={isMac ? t('Start at login') : t('Start with Windows')}
                                 isChecked={startOnLogin}
                                 onChange={setStartOnLogin}
                             />
@@ -358,11 +366,11 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                         {isMac && !IS_STORE_BUILD && (
                             <Row>
                                 <RowText>
-                                    Update automatically
-                                    <small>Otherwise you are asked before each update</small>
+                                    {t('Update automatically')}
+                                    <small>{t('Otherwise you are asked before each update')}</small>
                                 </RowText>
                                 <Switch
-                                    label="Update automatically"
+                                    label={t('Update automatically')}
                                     isChecked={autoUpdate}
                                     onChange={setAutoUpdate}
                                 />
@@ -371,8 +379,8 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                         {isMac && (
                             <Row>
                                 <RowText>
-                                    Theme
-                                    <small>Light, dark, or the same as your Mac</small>
+                                    {t('Theme')}
+                                    <small>{t('Light, dark, or the same as your Mac')}</small>
                                 </RowText>
                                 <ThemePicker />
                             </Row>
@@ -383,11 +391,11 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                             <Row>
                                 <RefreshIcon size={18} />
                                 <RowText>
-                                    Update automatically
-                                    <small>Otherwise you are asked before each update</small>
+                                    {t('Update automatically')}
+                                    <small>{t('Otherwise you are asked before each update')}</small>
                                 </RowText>
                                 <Switch
-                                    label="Update automatically"
+                                    label={t('Update automatically')}
                                     isChecked={autoUpdate}
                                     onChange={setAutoUpdate}
                                 />
@@ -399,8 +407,8 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                             <Row>
                                 <ThemeIcon size={18} />
                                 <RowText>
-                                    Theme
-                                    <small>Light, dark, or the same as Windows</small>
+                                    {t('Theme')}
+                                    <small>{t('Light, dark, or the same as Windows')}</small>
                                 </RowText>
                                 <ThemePicker />
                             </Row>
@@ -411,11 +419,11 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                             <Row>
                                 <PinIcon size={18} />
                                 <RowText>
-                                    Keep the icon in view
-                                    <small>Windows tucks new icons behind the ^ arrow</small>
+                                    {t('Keep the icon in view')}
+                                    <small>{t('Windows tucks new icons behind the ^ arrow')}</small>
                                 </RowText>
                                 <Button onClick={() => ipc.callMain(OPEN_WINDOWS_ICON_SETTINGS)}>
-                                    Taskbar settings
+                                    {t('Taskbar settings')}
                                 </Button>
                             </Row>
                         </Group>
@@ -424,7 +432,7 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                 <Spacer />
                 <Actions>
                     <Button variant="primary" large fullWidth={isMac} onClick={finish}>
-                        {isMac ? 'Get Started' : 'Get started'}
+                        {isMac ? t('Get Started') : t('Get started')}
                     </Button>
                 </Actions>
             </Content>

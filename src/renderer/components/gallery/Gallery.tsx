@@ -14,7 +14,13 @@ import {
     getLargestImageSource,
     isFullDiskView
 } from '../../../shared/custom_views'
-import { matchesViewFilter, VIEW_FILTERS, ViewFilter, ViewKind } from '../../../shared/gallery'
+import {
+    getViewFilterLabel,
+    matchesViewFilter,
+    VIEW_FILTERS,
+    ViewFilter,
+    ViewKind
+} from '../../../shared/gallery'
 import {
     GET_CURRENT_VIEW_CHANNEL,
     GET_CUSTOM_VIEWS_CHANNEL,
@@ -23,6 +29,7 @@ import {
     SET_WALLPAPER_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../../shared/IpcDefinitions'
+import { t, translateViewName } from '../../../shared/localization'
 import { bySkin, ink } from '../../skin'
 import Thumbnail, { ThumbnailStatus } from '../thumbnail/Thumbnail'
 import { Button, Page, Tabs } from '../ui/controls'
@@ -49,6 +56,9 @@ interface ThumbnailInformation {
      */
     name: string
     satelliteName: string
+    /**
+     * Name of the view, in the user's language
+     */
     viewName: string
     kind: ViewKind
     description?: string
@@ -73,15 +83,17 @@ function getThumbnailInformation(
 
     for (const satellite of satelliteConfig.satellites) {
         for (const view of satellite.views) {
+            // The config names its views in English
+            const viewName = translateViewName(view.name)
             for (const imageSource of view.imageSources) {
                 if (imageSource.isThumbnail) {
                     thumbnails.push({
                         satelliteId: satellite.id,
                         viewId: view.id,
                         imageId: imageSource.id,
-                        name: `${satellite.name} - ${view.name}`,
+                        name: `${satellite.name} - ${viewName}`,
                         satelliteName: satellite.name,
-                        viewName: view.name,
+                        viewName,
                         kind: isFullDiskView(view) ? 'full-disk' : 'region',
                         description: view.description,
                         updateInterval: imageSource.updateInterval,
@@ -114,7 +126,7 @@ function getThumbnailInformation(
                     satelliteName: satellite.name,
                     viewName: customView.name,
                     kind: 'custom',
-                    description: `Custom view of ${satellite.name}`,
+                    description: t('Custom view of {satellite}', { satellite: satellite.name }),
                     updateInterval: getLargestImageSource(sourceView).updateInterval,
                     url: imageSource.url,
                     dimensions: imageSource.dimensions,
@@ -259,6 +271,7 @@ const Gallery: React.FC<GalleryProps> = props => {
     const [statuses, setStatuses] = React.useState<{ [viewId: number]: ThumbnailStatus }>({})
     const [refreshToken, setRefreshToken] = React.useState(0)
     const gridRef = React.useRef<HTMLDivElement>(null)
+    const scrollAreaRef = React.useRef<HTMLDivElement>(null)
     const download = useViewDownload(selectedId)
 
     /**
@@ -272,6 +285,13 @@ const Gallery: React.FC<GalleryProps> = props => {
         ])
         setViews({ satelliteConfig: configResponse, customViews: customViewsResponse })
         setSelectedId(currentViewResponse)
+    }, [])
+
+    // The scroll area names itself for screen readers as it is set up, always in English
+    React.useEffect(() => {
+        if (scrollAreaRef.current !== null) {
+            scrollAreaRef.current.setAttribute('aria-label', t('scrollable content'))
+        }
     }, [])
 
     React.useEffect(() => {
@@ -363,18 +383,18 @@ const Gallery: React.FC<GalleryProps> = props => {
             />
             <FilterBar>
                 <Tabs
-                    label="Views to show"
-                    options={VIEW_FILTERS}
+                    label={t('Views to show')}
+                    options={VIEW_FILTERS.map(id => ({ id, label: getViewFilterLabel(id) }))}
                     value={filter}
                     onChange={changeFilter}
                 />
             </FilterBar>
             <ScrollArea>
-                <ScrollableContainer>
+                <ScrollableContainer scrollableNodeProps={{ ref: scrollAreaRef }}>
                     {satelliteConfig === undefined && (
                         <Message>
                             <CircularProgress size={28} />
-                            Loading the views
+                            {t('Loading the views')}
                         </Message>
                     )}
                     <ViewGrid ref={gridRef} hidden={!hasMatches}>
@@ -406,19 +426,20 @@ const Gallery: React.FC<GalleryProps> = props => {
                     </ViewGrid>
                     {satelliteConfig !== undefined && !hasMatches && filter === 'custom' && (
                         <Message>
-                            <strong>No custom views yet</strong>
-                            Crop any full disk view to the part of the Earth you want on your
-                            desktop.
+                            <strong>{t('No custom views yet')}</strong>
+                            {t(
+                                'Crop any full disk view to the part of the Earth you want on your desktop.'
+                            )}
                             <Button onClick={onNewCustomView}>
                                 <PlusIcon size={13} />
-                                New view
+                                {t('New view')}
                             </Button>
                         </Message>
                     )}
                     {satelliteConfig !== undefined && !hasMatches && filter !== 'custom' && (
                         <Message>
-                            <strong>Nothing to show</strong>
-                            There are no views of this kind right now.
+                            <strong>{t('Nothing to show')}</strong>
+                            {t('There are no views of this kind right now.')}
                         </Message>
                     )}
                 </ScrollableContainer>

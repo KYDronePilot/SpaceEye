@@ -9,6 +9,7 @@ import {
     STAR_ON_GITHUB,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../shared/IpcDefinitions'
+import { t } from '../../shared/localization'
 import { byScheme, bySkin, ink, SKIN_NAME } from '../skin'
 import { Button, IconButton } from './ui/controls'
 import { CloseIcon, StarIcon } from './ui/icons'
@@ -176,19 +177,19 @@ const FeedbackPrompt: React.FC = () => {
                 <span style={{ color: STAR_COLOR, display: 'flex' }}>
                     <StarIcon />
                 </span>
-                Enjoying SpaceEye?
+                {t('Enjoying SpaceEye?')}
             </PromptTitle>
-            <PromptText>Give us a star on GitHub to let us know!</PromptText>
+            <PromptText>{t('Give us a star on GitHub to let us know!')}</PromptText>
             <PromptActions>
                 <Button variant={SKIN_NAME === 'mac' ? 'plain' : 'secondary'} onClick={dismiss}>
-                    Dismiss
+                    {t('Dismiss')}
                 </Button>
                 <Button variant="primary" onClick={star}>
-                    Star on GitHub
+                    {t('Star on GitHub')}
                 </Button>
             </PromptActions>
             <CloseButtonContainer>
-                <IconButton small aria-label="Close" title="Close" onClick={dismiss}>
+                <IconButton small aria-label={t('Close')} title={t('Close')} onClick={dismiss}>
                     <CloseIcon size={11} />
                 </IconButton>
             </CloseButtonContainer>

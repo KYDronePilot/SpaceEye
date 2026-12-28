@@ -1,6 +1,7 @@
 import * as React from 'react'
 import styled, { css, keyframes } from 'styled-components'
 
+import { t } from '../../../shared/localization'
 import { bySkin, SKIN_NAME } from '../../skin'
 import { IconButton } from '../ui/controls'
 import { EyeIcon, GearIcon, PlusIcon, RefreshIcon } from '../ui/icons'
@@ -89,19 +90,19 @@ const GalleryHeader: React.FC<GalleryHeaderProps> = props => {
             {/* On macOS, this button is in the bar at the bottom */}
             {!isMac && (
                 <IconButton
-                    aria-label="New custom view"
-                    title="New custom view"
+                    aria-label={t('New custom view')}
+                    title={t('New custom view')}
                     onClick={onNewView}
                 >
                     <PlusIcon />
                 </IconButton>
             )}
-            <IconButton aria-label="Refresh now" title="Refresh now" onClick={onRefresh}>
+            <IconButton aria-label={t('Refresh now')} title={t('Refresh now')} onClick={onRefresh}>
                 <Spinner isSpinning={isRefreshing}>
                     <RefreshIcon />
                 </Spinner>
             </IconButton>
-            <IconButton aria-label="Settings" title="Settings" onClick={onOpenSettings}>
+            <IconButton aria-label={t('Settings')} title={t('Settings')} onClick={onOpenSettings}>
                 <GearIcon />
             </IconButton>
         </Header>
