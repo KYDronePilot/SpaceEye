@@ -5,6 +5,7 @@
 import * as React from 'react'
 import styled, { css } from 'styled-components'
 
+import { t } from '../../../shared/localization'
 import { byScheme, bySkin, ink, SKIN_NAME } from '../../skin'
 import { IconButton } from './controls'
 import { ArrowLeftIcon, ChevronLeftIcon } from './icons'
@@ -70,7 +71,7 @@ interface PageHeaderProps {
  * @returns Header
  */
 export const PageHeader: React.FC<PageHeaderProps> = props => {
-    const { title, onBack, backLabel = 'Back', children } = props
+    const { title, onBack, backLabel = t('Back'), children } = props
     return (
         <HeaderBar>
             <IconButton aria-label={backLabel} title={backLabel} onClick={onBack}>
@@ -418,7 +419,9 @@ export const Switch: React.FC<SwitchProps> = props => {
     const { isChecked, onChange, label, isDisabled = false } = props
     return (
         <SwitchLabel>
-            {SKIN_NAME === 'windows' && <span aria-hidden="true">{isChecked ? 'On' : 'Off'}</span>}
+            {SKIN_NAME === 'windows' && (
+                <span aria-hidden="true">{isChecked ? t('On') : t('Off')}</span>
+            )}
             <SwitchTrack isOn={isChecked} isDisabled={isDisabled}>
                 <SwitchInput
                     checked={isChecked}

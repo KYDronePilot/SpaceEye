@@ -4,6 +4,7 @@
  * A custom view is a user-defined crop of a satellite's full disk view.
  */
 import { ImageSource, SatelliteView } from './config_types'
+import { t } from './localization'
 
 /**
  * Region of an image, with all values as fractions (0 to 1) of the image's
@@ -92,16 +93,18 @@ export function getNextCustomViewId(customViews: CustomView[], nextId = 0): numb
  * Get the name to give a new custom view: "Custom" followed by the lowest
  * number that isn't taken.
  *
+ * The name is in the user's language, and stays as it is from then on.
+ *
  * @param customViews - Custom views that exist
  * @returns Name no existing custom view has
  */
 export function getNewCustomViewName(customViews: CustomView[]): string {
     const names = new Set(customViews.map(view => view.name))
     let number = 1
-    while (names.has(`Custom ${number}`)) {
+    while (names.has(t('Custom {number}', { number }))) {
         number += 1
     }
-    return `Custom ${number}`
+    return t('Custom {number}', { number })
 }
 
 /**

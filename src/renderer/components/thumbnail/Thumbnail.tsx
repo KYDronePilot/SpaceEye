@@ -15,6 +15,7 @@ import {
     VIEW_DOWNLOAD_PROGRESS,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../../../shared/IpcDefinitions'
+import { t } from '../../../shared/localization'
 import { bySkin, ink, SKIN_NAME } from '../../skin'
 import { IconButton } from '../ui/controls'
 import { CheckIcon, InfoIcon, PencilIcon, RefreshIcon, WarningIcon } from '../ui/icons'
@@ -642,7 +643,7 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                         <OnPicture>
                             <FailedPlaceholder>
                                 <WarningIcon size={18} />
-                                Couldn’t load
+                                {t('Couldn’t load')}
                             </FailedPlaceholder>
                         </OnPicture>
                     )}
@@ -652,7 +653,7 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                             {viewName}
                         </OverlayLabel>
                     )}
-                    {isBackup === true && <BackupBadge>Backup image</BackupBadge>}
+                    {isBackup === true && <BackupBadge>{t('Backup image')}</BackupBadge>}
                     {isSelected && (
                         <SelectedBadge>
                             <CheckIcon size={14} />
@@ -663,8 +664,8 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                             {isSelected && (
                                 <IconButton
                                     small
-                                    aria-label="Download the latest image"
-                                    title="Download the latest image"
+                                    aria-label={t('Download the latest image')}
+                                    title={t('Download the latest image')}
                                     onClick={event => {
                                         event.stopPropagation()
                                         onReloadView()
@@ -677,8 +678,8 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                             {onEdit !== undefined && (
                                 <IconButton
                                     small
-                                    aria-label="Change or delete this view"
-                                    title="Change or delete this view"
+                                    aria-label={t('Change or delete this view')}
+                                    title={t('Change or delete this view')}
                                     onClick={event => {
                                         event.stopPropagation()
                                         onEdit()
@@ -689,8 +690,8 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                             )}
                             <IconButton
                                 small
-                                aria-label="Image details"
-                                title="Image details"
+                                aria-label={t('Image details')}
+                                title={t('Image details')}
                                 onClick={event => {
                                     event.stopPropagation()
                                     this.showDetails()
@@ -709,7 +710,7 @@ export default class Thumbnail extends React.Component<ThumbnailProps, Thumbnail
                         {viewName}
                         <small>
                             {satelliteName}
-                            {isSelected ? ' · on your desktop' : ''}
+                            {isSelected ? ` · ${t('on your desktop')}` : ''}
                         </small>
                     </CaptionLabel>
                 )}

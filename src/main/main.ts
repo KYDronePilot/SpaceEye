@@ -58,6 +58,7 @@ import {
     UPDATE_CUSTOM_VIEW_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../shared/IpcDefinitions'
+import { toLanguageArgument } from '../shared/localization'
 import { ThemeChoice } from '../shared/theme'
 import { isInTaskbar } from '../shared/window_shell'
 import { AppConfigStore } from './app_config_store'
@@ -77,6 +78,7 @@ import {
     keepWindowOpenDuringFirstRun,
     showFirstRunWindow
 } from './first_run'
+import { LANGUAGE } from './language'
 import { SatelliteConfigStore } from './satellite_config_store'
 import { Initiator } from './update_lock'
 import { setWindowVisibility, startUpdateChecking } from './updater'
@@ -215,7 +217,9 @@ global.mb = menubar({
         webPreferences: {
             nodeIntegration: true,
             // The renderer uses Node and Electron APIs directly
-            contextIsolation: false
+            contextIsolation: false,
+            // The window is in the language of the app from the moment it is drawn
+            additionalArguments: [toLanguageArgument(LANGUAGE)]
         },
         resizable: false,
         movable: false

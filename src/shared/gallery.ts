@@ -1,6 +1,7 @@
 /**
  * What the gallery of views shows, kept apart from how it is drawn.
  */
+import { t } from './localization'
 
 /**
  * Kind of a view:
@@ -17,14 +18,28 @@ export type ViewKind = 'full-disk' | 'region' | 'custom'
 export type ViewFilter = 'all' | ViewKind
 
 /**
- * Filters in the order they are offered, with their labels.
+ * Filters in the order they are offered.
  */
-export const VIEW_FILTERS: { id: ViewFilter; label: string }[] = [
-    { id: 'all', label: 'All' },
-    { id: 'full-disk', label: 'Full disk' },
-    { id: 'region', label: 'Regions' },
-    { id: 'custom', label: 'Custom' }
-]
+export const VIEW_FILTERS: ViewFilter[] = ['all', 'full-disk', 'region', 'custom']
+
+/**
+ * Get the label of a filter, in the user's language.
+ *
+ * @param filter - Filter to label
+ * @returns Label of the filter
+ */
+export function getViewFilterLabel(filter: ViewFilter): string {
+    switch (filter) {
+        case 'full-disk':
+            return t('Full disk')
+        case 'region':
+            return t('Regions')
+        case 'custom':
+            return t('Custom')
+        default:
+            return t('All')
+    }
+}
 
 /**
  * Check whether a view of a kind is listed under a filter.
@@ -98,9 +113,9 @@ const HOUR = 60 * MINUTE
  */
 function formatDuration(minutes: number): string {
     if (minutes < 60) {
-        return `${minutes} min`
+        return t('{count} min', { count: minutes })
     }
-    return `${Math.round(minutes / 60)} hr`
+    return t('{count} hr', { count: Math.round(minutes / 60) })
 }
 
 /**
@@ -121,13 +136,15 @@ export function describeNextImage(
 ): string {
     const remaining = downloadedAt + updateInterval * 1000 - now
     if (remaining <= 0) {
-        return 'next image any moment'
+        return t('next image any moment')
     }
     if (remaining > 24 * HOUR) {
         // Only seen if the clock was changed
-        return 'next image later'
+        return t('next image later')
     }
-    return `next image in about ${formatDuration(Math.ceil(remaining / MINUTE))}`
+    return t('next image in about {duration}', {
+        duration: formatDuration(Math.ceil(remaining / MINUTE))
+    })
 }
 
 /**
@@ -140,9 +157,9 @@ export function describeNextImage(
 export function describeImageAge(now: number, downloadedAt: number): string {
     const minutes = Math.floor((now - downloadedAt) / MINUTE)
     if (minutes < 1) {
-        return 'Updated just now'
+        return t('Updated just now')
     }
-    return `Updated ${formatDuration(minutes)} ago`
+    return t('Updated {duration} ago', { duration: formatDuration(minutes) })
 }
 
 /**
@@ -162,14 +179,18 @@ export function describeViewStatus(input: ViewStatusInput): ViewStatus {
         showAge
     } = input
     if (!hasView) {
-        return { kind: 'none', text: 'Choose a view for your desktop' }
+        return { kind: 'none', text: t('Choose a view for your desktop') }
     }
     if (downloadPercentage !== undefined) {
-        const percentage =
-            downloadPercentage >= 0 && downloadPercentage < 100
-                ? ` ${Math.round(downloadPercentage)}%`
-                : ''
-        return { kind: 'working', text: `Downloading the latest image…${percentage}` }
+        const isProgressKnown = downloadPercentage >= 0 && downloadPercentage < 100
+        return {
+            kind: 'working',
+            text: isProgressKnown
+                ? t('Downloading the latest image… {percentage}%', {
+                      percentage: Math.round(downloadPercentage)
+                  })
+                : t('Downloading the latest image…')
+        }
     }
     const nextImage =
         downloadedAt !== undefined && updateInterval !== undefined
@@ -178,12 +199,13 @@ export function describeViewStatus(input: ViewStatusInput): ViewStatus {
     if (isBackup === true) {
         return {
             kind: 'backup',
-            text: nextImage !== undefined ? `Backup image · ${nextImage}` : 'Backup image'
+            text:
+                nextImage !== undefined ? `${t('Backup image')} · ${nextImage}` : t('Backup image')
         }
     }
     const lead =
         showAge === true && downloadedAt !== undefined
             ? describeImageAge(now, downloadedAt)
-            : 'Live'
+            : t('Live')
     return { kind: 'live', text: nextImage !== undefined ? `${lead} · ${nextImage}` : lead }
 }

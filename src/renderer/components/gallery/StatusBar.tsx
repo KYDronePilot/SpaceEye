@@ -2,6 +2,7 @@ import * as React from 'react'
 import styled, { css, useTheme } from 'styled-components'
 
 import { describeViewStatus, ViewStatusKind } from '../../../shared/gallery'
+import { t } from '../../../shared/localization'
 import { byScheme, bySkin, ink, macGlass, SKIN_NAME, SkinTheme } from '../../skin'
 import { Button, StatusDot } from '../ui/controls'
 import { PlusIcon } from '../ui/icons'
@@ -146,7 +147,7 @@ const StatusBar: React.FC<StatusBarProps> = props => {
                 {isMac && (
                     <BarButton onClick={onNewView}>
                         <PlusIcon size={13} />
-                        New view
+                        {t('New view')}
                     </BarButton>
                 )}
             </Bar>

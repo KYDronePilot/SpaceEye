@@ -3,6 +3,10 @@ import * as ReactDOM from 'react-dom'
 import { AppContainer } from 'react-hot-loader'
 
 import Application from './components/Application'
+import { setUpLanguage } from './language'
+
+// Done here, after everything else is loaded and before anything is drawn
+setUpLanguage()
 
 // Create main element
 const mainElement = document.createElement('div')

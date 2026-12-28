@@ -14,6 +14,7 @@ import {
     MIN_CROP_SIZE,
     sanitizeCropRegion
 } from './custom_views'
+import { setLanguage } from './localization'
 
 /**
  * Make a view with square image sources of the given widths.
@@ -112,6 +113,21 @@ describe('custom view IDs and names', () => {
         // A view keeps its name but gets a new ID when its region is changed
         const views = [makeCustomView(CUSTOM_VIEW_ID_OFFSET + 9, 'Custom 1')]
         expect(getNewCustomViewName(views)).toBe('Custom 2')
+    })
+
+    it('names a view in the language of the user', () => {
+        setLanguage('zh-Hans')
+        try {
+            expect(getNewCustomViewName([])).toBe('自定义 1')
+            // A view made while the app was in English keeps its name, and takes no number
+            const views = [
+                makeCustomView(CUSTOM_VIEW_ID_OFFSET, 'Custom 1'),
+                makeCustomView(CUSTOM_VIEW_ID_OFFSET + 1, '自定义 1')
+            ]
+            expect(getNewCustomViewName(views)).toBe('自定义 2')
+        } finally {
+            setLanguage('en')
+        }
     })
 })
 

@@ -3,6 +3,7 @@ import electronLog from 'electron-log'
 import { autoUpdater, UpdateInfo } from 'electron-updater'
 import { setInterval } from 'timers'
 
+import { t } from '../shared/localization'
 import { AppConfigStore } from './app_config_store'
 
 const log = electronLog.scope('auto-updater')
@@ -66,10 +67,11 @@ async function promptForUpdate(info: UpdateInfo) {
 
     const res = await dialog.showMessageBox({
         type: 'info',
-        buttons: ['Restart', 'Later'],
-        message: 'Update Ready to Install',
-        detail:
-            'A new version of SpaceEye is ready to install. Restart application to apply the update.',
+        buttons: [t('Restart'), t('Later')],
+        message: t('Update Ready to Install'),
+        detail: t(
+            'A new version of SpaceEye is ready to install. Restart application to apply the update.'
+        ),
         defaultId: 0,
         cancelId: 1
     })
