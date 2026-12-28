@@ -78,6 +78,25 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.github_token }}
 
+      - name: Check the update feed of the builds
+        # Fails if copies of SpaceEye that can't run these builds would take them as an update: see
+        # scripts/updateFeed.js
+        run: node scripts/updateFeed.js check-builds
+
+      - name: Check the update feed of the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        # The same for the files of the release that the builds were published to, which is a draft
+        # until it is published by hand. If this fails, do not publish the release as it is.
+        run: node scripts/updateFeed.js check-release
+        env:
+          GH_TOKEN: ${{ secrets.github_token }}
+
+      - name: Check the Windows installer
+        if: startsWith(matrix.os, 'windows')
+        # Installs SpaceEye on the runner. The installer turns away versions of Windows that
+        # SpaceEye doesn't run on, and must not turn away this one.
+        run: node scripts/checkWindowsInstaller.js --install
+
       - name: Check the macOS builds
         if: startsWith(matrix.os, 'macos')
         # Starts both apps. The runner is an Apple Silicon Mac, which runs the Intel build through

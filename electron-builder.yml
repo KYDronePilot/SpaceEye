@@ -9,6 +9,8 @@ extraResources:
   - from: LICENSE
     to: ./
 appxManifestCreated: ./scripts/appxManifestCreated.js
+# Stops a build whose app would look for updates in another feed than the one it is published under
+afterPack: ./scripts/updateFeed.js
 mac:
   category: public.app-category.utilities
   hardenedRuntime: true
@@ -23,7 +25,12 @@ mac:
   electronLanguages: [en, zh_CN]
   extendInfo:
     LSUIElement: true
-  publish: [github]
+  # Published under an update feed of its own, not electron-builder's default "latest", which
+  # versions up to 1.2.1 update from on systems that this build doesn't run on. Keep the channel
+  # the same as in scripts/updateFeed.js, which explains it and checks it.
+  publish:
+    - provider: github
+      channel: gen2
   # An Icon Composer document, which gives the icon its dark, clear and tinted looks on macOS 26.
   # An .icns is made from it for earlier versions. Compiling it needs Xcode 26 or later.
   icon: node_modules/space-eye-icons/dist/mac_app.icon
@@ -37,7 +44,10 @@ mac:
     - "!node_modules/space-eye-windows-node-api/**/*"
 win:
   target: [nsis, appx]
-  publish: [github]
+  # The same update feed as for macOS: see there
+  publish:
+    - provider: github
+      channel: gen2
   icon: node_modules/space-eye-icons/dist/windows_app.ico
   files:
     - dist/

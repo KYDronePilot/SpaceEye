@@ -15,7 +15,7 @@
  * through Rosetta). An Intel Mac only runs the Intel build, so there those two checks are skipped
  * for the Apple Silicon build.
  *
- * It also checks the order of the files in the auto-update manifest (see checkUpdateManifest), and
+ * It also checks that the auto-update manifest names both builds (see checkUpdateManifest), and
  * warns, without failing, about a build that isn't signed and notarized.
  *
  * The apps are started with a temporary home directory, so they don't touch the settings or the
@@ -25,6 +25,8 @@ const { execFileSync, spawn, spawnSync } = require('child_process')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+
+const { getFeedFileName, getFeedFileUrls } = require('./updateFeed')
 
 const RELEASE_DIR = path.join(__dirname, '..', 'release')
 const BUILDS = [
@@ -58,22 +60,30 @@ function isAppleSiliconMac() {
 }
 
 /**
- * Check that the auto-update manifest lists the Intel ZIP before the Apple Silicon one.
+ * Check that the auto-update manifest names the ZIP for Intel Macs and the one for Apple Silicon.
  *
- * Builds from before the move to Electron 45 install the first ZIP in the manifest, whatever its
- * architecture. They are all Intel builds and can be running on Intel Macs, so that ZIP has to be
- * the Intel one. Newer builds pick the ZIP for the Mac they run on, by the "arm64" in its name.
+ * A build picks the ZIP for the Mac it runs on, by the "arm64" in its name, so a manifest without
+ * one of them leaves those Macs without updates.
+ *
+ * Their order doesn't matter. It would to builds from before the move to Electron 45, which
+ * install the first ZIP in a manifest whatever its architecture. But those never read this
+ * manifest, which has a name they don't look for (see updateFeed.js).
+ *
+ * @returns Name of the manifest
  */
 function checkUpdateManifest() {
-    const manifest = fs.readFileSync(path.join(RELEASE_DIR, 'latest-mac.yml'), 'utf8')
-    const zips = [...manifest.matchAll(/^\s*- url: (.+\.zip)$/gm)].map(match => match[1])
-    if (zips.length !== 2 || zips[0].includes('arm64') || !zips[1].includes('arm64')) {
+    const feedFile = getFeedFileName('darwin')
+    const manifest = fs.readFileSync(path.join(RELEASE_DIR, feedFile), 'utf8')
+    const zips = getFeedFileUrls(manifest).filter(url => url.endsWith('.zip'))
+    const appleSiliconZips = zips.filter(zip => zip.includes('arm64'))
+    if (zips.length !== 2 || appleSiliconZips.length !== 1) {
         throw new Error(
-            `latest-mac.yml must list the Intel ZIP, then the Apple Silicon ZIP. It lists: ${zips.join(
+            `${feedFile} must name the Intel ZIP and the Apple Silicon ZIP. It names: ${zips.join(
                 ', '
             )}`
         )
     }
+    return feedFile
 }
 
 /**
@@ -293,8 +303,8 @@ async function checkStart(executable) {
  * Run all checks.
  */
 async function main() {
-    checkUpdateManifest()
-    console.log('Update manifest: the Intel ZIP is listed first')
+    const feedFile = checkUpdateManifest()
+    console.log(`Update manifest: ${feedFile} names the Intel ZIP and the Apple Silicon ZIP`)
 
     const canRunAppleSilicon = isAppleSiliconMac()
     for (const build of BUILDS) {
