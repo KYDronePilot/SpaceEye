@@ -158,6 +158,12 @@ export const ZH_HANS = {
     Dismiss: '忽略',
     'Star on GitHub': '在 GitHub 上加星标',
 
+    // Asking for a rating in the Microsoft Store
+    'Rate it in the Microsoft Store to let us know! You need a Microsoft account, and may be asked to sign in.':
+        '在 Microsoft Store 中为它评分，让我们知道吧！评分需要 Microsoft 帐户，可能会要求你登录。',
+    'Not now': '以后再说',
+    'Rate SpaceEye': '为 SpaceEye 评分',
+
     // Updates
     'Update Ready to Install': '更新已准备好安装',
     'A new version of SpaceEye is ready to install. Restart application to apply the update.':

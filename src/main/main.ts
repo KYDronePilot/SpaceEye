@@ -29,6 +29,7 @@ import { FeedbackPrompt } from '../shared/feedback'
 import {
     CREATE_CUSTOM_VIEW_CHANNEL,
     DELETE_CUSTOM_VIEW_CHANNEL,
+    DISMISS_REVIEW_PROMPT,
     DISMISS_STAR_PROMPT,
     DOWNLOAD_THUMBNAIL_CHANNEL,
     GET_AUTO_UPDATE,
@@ -44,6 +45,7 @@ import {
     GET_VIEW_DOWNLOAD_TIME,
     OPEN_WINDOWS_ICON_SETTINGS,
     QUIT_APPLICATION_CHANNEL,
+    RATE_IN_STORE,
     RELOAD_VIEW,
     SET_AUTO_UPDATE,
     SET_DISPLAY_ENABLED,
@@ -70,7 +72,14 @@ import {
     setWallpaperTargetMode
 } from './display_targets'
 import { resolveDnsBeforeRequests } from './dns_handler'
-import { dismissStarPrompt, getFeedbackPrompt, handleWindowShown, starOnGitHub } from './feedback'
+import {
+    dismissReviewPrompt,
+    dismissStarPrompt,
+    getFeedbackPrompt,
+    handleWindowShown,
+    rateInStore,
+    starOnGitHub
+} from './feedback'
 import {
     ensureDefaultView,
     finishFirstRun,
@@ -768,6 +777,15 @@ ipc.answerRenderer(DISMISS_STAR_PROMPT, () => {
 
 ipc.answerRenderer(STAR_ON_GITHUB, async () => {
     await starOnGitHub()
+})
+
+ipc.answerRenderer(DISMISS_REVIEW_PROMPT, () => {
+    dismissReviewPrompt()
+})
+
+ipc.answerRenderer(RATE_IN_STORE, () => {
+    // Not waited for: it lasts until the user has closed the store's dialog
+    rateInStore().catch(error => log.error('Failed to ask for a store review:', error))
 })
 
 if (process.platform === 'darwin') {

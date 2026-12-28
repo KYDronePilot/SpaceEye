@@ -6,9 +6,14 @@
  *
  * - A build downloaded directly shows a prompt to star the project on GitHub,
  *   until the user closes it.
- * - A build from the Mac App Store or the Microsoft Store asks the store to
- *   show its own prompt for rating and reviewing the app, and has no prompt of
- *   its own (Apple doesn't allow one).
+ * - A build from the Mac App Store asks the store to show its own prompt for
+ *   rating and reviewing the app, and has no prompt of its own (Apple doesn't
+ *   allow one).
+ * - A build from the Microsoft Store shows a prompt asking whether the user
+ *   would like to rate the app, and only asks the store to show its dialog if
+ *   they say yes. The store's dialog needs a Microsoft account, and puts a
+ *   page for signing in to one in front of itself when the user isn't signed
+ *   in to the store, which is too much to spring on someone who didn't ask.
  *
  * Either way, the user is only asked once they have opened the window a few
  * times after finishing the onboarding.
@@ -31,13 +36,15 @@ export interface FeedbackState {
     starPromptDismissed: boolean
 
     /**
-     * When a store was last asked to show its review prompt (in milliseconds
-     * since the Unix epoch), if it ever was
+     * When the user was last asked for a store review (in milliseconds since
+     * the Unix epoch), if they ever were: when a store was asked to show its
+     * review prompt, or when the user turned down the app's own prompt for a
+     * Microsoft Store review
      */
     lastReviewRequestTime?: number
 
     /**
-     * Version of the app that last asked a store to show its review prompt
+     * Version of the app that last asked the user for a store review
      */
     lastReviewRequestVersion?: string
 
@@ -49,9 +56,10 @@ export interface FeedbackState {
 }
 
 /**
- * A prompt asking for feedback, shown in the window.
+ * A prompt asking for feedback, shown in the window: to star the project on
+ * GitHub, or to rate the app in the Microsoft Store.
  */
-export type FeedbackPrompt = 'github-star'
+export type FeedbackPrompt = 'github-star' | 'microsoft-store-review'
 
 /**
  * Stores with a review prompt of their own.
@@ -124,18 +132,19 @@ export function isStarPromptDue(state: FeedbackState): boolean {
 }
 
 /**
- * Check whether a store should be asked to show its review prompt.
+ * Check whether the user should be asked for a store review: by the Mac App
+ * Store's own prompt, or by the app's prompt for a Microsoft Store review.
  *
- * A store is asked once the user has opened the window enough times, at most
- * once for each version of the app, and no sooner after the last time than the
- * store's guidelines say. The Microsoft Store is never asked again once the
- * user has left a review.
+ * They are asked once they have opened the window enough times, at most once
+ * for each version of the app, and no sooner after the last time than the
+ * store's guidelines say. They are never asked for a Microsoft Store review
+ * again once they have left one.
  *
  * @param store - Store the app is from
  * @param state - What is known about asking the user for feedback
  * @param appVersion - Version of the app
  * @param now - Current time, in milliseconds since the Unix epoch
- * @returns Whether to ask the store
+ * @returns Whether to ask the user
  */
 export function isStoreReviewDue(
     store: ReviewStore,

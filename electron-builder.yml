@@ -83,7 +83,9 @@ mas:
     LSMultipleInstancesProhibited: true
     ITSAppUsesNonExemptEncryption: false
 appx:
-  languages: [en-US]
+  # The languages the app's text comes in (src/shared/localization.ts), which the Store lists as
+  # the ones the app supports. The first is the default.
+  languages: [en-US, zh-Hans]
   identityName: 43181KYDronePilot.SpaceEye
   publisher: CN=116F37C0-B35D-4480-B9E0-09E610E3E255
   publisherDisplayName: KYDronePilot
