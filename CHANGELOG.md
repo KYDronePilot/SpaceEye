@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic
 Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0]
+
+### Added
+
+- Custom views: crop any full disk view to the part of the Earth you want on
+  your desktop. Custom views can be changed and deleted.
+- A choice of which displays and desktops show SpaceEye.
+- A setting for how much of the screen a full disk view fills.
+- Light and dark themes. The window follows the system unless a theme is
+  chosen.
+- Filters for full disk, regional and custom views.
+- A view is chosen for the user's time zone when the app is first opened.
+- Simplified Chinese, for users whose language it is.
+- A build for Apple Silicon Macs, next to the one for Intel Macs.
+- A prompt to star the project on GitHub, or to rate the app in builds from a
+  store.
+
+### Changed
+
+- The window is redesigned as a gallery of the views, in the look of macOS on a
+  Mac and of Windows on a PC.
+- New app and menu bar icons.
+- SpaceEye now needs macOS 13 or Windows 10, or later.
+- Versions up to 1.2.1 don't update themselves to this one, as they also run
+  on systems that it doesn't. It has to be installed over them by hand.
+
 ## [1.2.1]
 
 ### Added
