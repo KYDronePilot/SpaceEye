@@ -286,6 +286,10 @@ and the satellite images, and, if it wasn't installed from a store, to look for 
 itself on GitHub. The only data collected are the server logs of those downloads. For the downloads
 from GitHub, see [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
+If you choose "Star on GitHub" when SpaceEye asks, and you are signed in to the
+[GitHub CLI](https://cli.github.com), SpaceEye has the CLI star this repository from your GitHub
+account. It doesn't see your sign-in, and doesn't run the CLI for anything else.
+
 ## Acknowledgements
 
 Special thanks to [NOAA STAR](https://www.star.nesdis.noaa.gov/star/index.php) and the

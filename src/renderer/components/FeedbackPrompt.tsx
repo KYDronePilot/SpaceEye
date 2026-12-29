@@ -18,6 +18,9 @@ import { CloseIcon, StarIcon } from './ui/icons'
 
 const STAR_COLOR = '#f5b942'
 
+// How long the user is thanked for starring the project (in milliseconds)
+const THANKS_DURATION = 5000
+
 /**
  * Fade the prompt in while it slides up into place.
  */
@@ -111,6 +114,12 @@ const CloseButtonContainer = styled.div`
 `
 
 /**
+ * How far along the prompt is: asking the user, starring the project now that
+ * they have agreed to, or thanking them for the star.
+ */
+type PromptStage = 'asking' | 'starring' | 'thanking'
+
+/**
  * What a prompt says, and what its buttons tell the main process.
  */
 interface PromptContent {
@@ -161,6 +170,7 @@ function getPromptContent(prompt: FeedbackPromptKind): PromptContent {
  */
 const FeedbackPrompt: React.FC = () => {
     const [prompt, setPrompt] = React.useState<FeedbackPromptKind | undefined>(undefined)
+    const [stage, setStage] = React.useState<PromptStage>('asking')
     // Number of the latest question to the main process, for ignoring answers to older ones
     const latestRequest = React.useRef(0)
 
@@ -172,6 +182,7 @@ const FeedbackPrompt: React.FC = () => {
                 GET_FEEDBACK_PROMPT
             )
             if (request === latestRequest.current) {
+                setStage('asking')
                 setPrompt(duePrompt)
             }
         }
@@ -194,6 +205,14 @@ const FeedbackPrompt: React.FC = () => {
         }
     }, [])
 
+    React.useEffect(() => {
+        if (prompt === undefined || stage !== 'thanking') {
+            return undefined
+        }
+        const timeout = setTimeout(() => setPrompt(undefined), THANKS_DURATION)
+        return () => clearTimeout(timeout)
+    }, [prompt, stage])
+
     if (prompt === undefined) {
         return null
     }
@@ -203,14 +222,41 @@ const FeedbackPrompt: React.FC = () => {
      * Close the prompt, taking no for an answer.
      */
     const dismiss = () => {
+        // Keeps a project that is still being starred from bringing the prompt back
+        latestRequest.current += 1
         setPrompt(undefined)
-        ipc.callMain(content.dismissChannel)
+        if (stage === 'asking') {
+            ipc.callMain(content.dismissChannel)
+        }
+    }
+
+    /**
+     * Star the project, then thank the user for it. The prompt is closed if
+     * the project was opened in the browser instead.
+     */
+    const star = async () => {
+        const request = latestRequest.current
+        setStage('starring')
+        const isStarred = await ipc.callMain<void, boolean>(STAR_ON_GITHUB)
+        // The prompt or the window may have been closed by now
+        if (request !== latestRequest.current) {
+            return
+        }
+        if (isStarred) {
+            setStage('thanking')
+        } else {
+            setPrompt(undefined)
+        }
     }
 
     /**
      * Do what the prompt asks for, which also closes it.
      */
     const accept = () => {
+        if (prompt === 'github-star') {
+            star()
+            return
+        }
         setPrompt(undefined)
         ipc.callMain(content.acceptChannel)
     }
@@ -221,17 +267,25 @@ const FeedbackPrompt: React.FC = () => {
                 <span style={{ color: STAR_COLOR, display: 'flex' }}>
                     <StarIcon />
                 </span>
-                {t('Enjoying SpaceEye?')}
+                {stage === 'thanking' ? t('Thanks for the star!') : t('Enjoying SpaceEye?')}
             </PromptTitle>
-            <PromptText>{content.text}</PromptText>
-            <PromptActions>
-                <Button variant={SKIN_NAME === 'mac' ? 'plain' : 'secondary'} onClick={dismiss}>
-                    {content.dismissLabel}
-                </Button>
-                <Button variant="primary" onClick={accept}>
-                    {content.acceptLabel}
-                </Button>
-            </PromptActions>
+            <PromptText>
+                {stage === 'thanking' ? t('It really helps SpaceEye grow.') : content.text}
+            </PromptText>
+            {stage !== 'thanking' && (
+                <PromptActions>
+                    <Button
+                        variant={SKIN_NAME === 'mac' ? 'plain' : 'secondary'}
+                        disabled={stage === 'starring'}
+                        onClick={dismiss}
+                    >
+                        {content.dismissLabel}
+                    </Button>
+                    <Button variant="primary" disabled={stage === 'starring'} onClick={accept}>
+                        {stage === 'starring' ? t('Starring…') : content.acceptLabel}
+                    </Button>
+                </PromptActions>
+            )}
             <CloseButtonContainer>
                 <IconButton small aria-label={t('Close')} title={t('Close')} onClick={dismiss}>
                     <CloseIcon size={11} />

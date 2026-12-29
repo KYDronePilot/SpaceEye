@@ -29,6 +29,7 @@ interface Harness {
     window: FakeWindow
     hideWindow: jest.Mock
     openExternal: jest.Mock
+    starWithGitHubCli: jest.Mock
     log: { info: jest.Mock; warn: jest.Mock; error: jest.Mock; debug: jest.Mock }
 }
 
@@ -66,6 +67,7 @@ function load(
     }
     const hideWindow = jest.fn()
     const openExternal = jest.fn(async () => undefined)
+    const starWithGitHubCli = jest.fn(async () => false)
     const log = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }
     Object.assign(global, {
         APP_VERSION: VERSION,
@@ -78,6 +80,7 @@ function load(
     jest.isolateModules(() => {
         jest.doMock('electron', () => ({ shell: { openExternal } }))
         jest.doMock('electron-log', () => ({ scope: () => log }))
+        jest.doMock('./github_cli', () => ({ starWithGitHubCli }))
         jest.doMock('./consts', () => ({
             BuildType: { mac: 'mac', win: 'win', mas: 'mas', ms: 'ms', unknown: 'unknown' },
             BUILD_TYPE: buildType
@@ -97,7 +100,15 @@ function load(
         }))
         feedbackModule = require('./feedback')
     })
-    return { feedbackModule: feedbackModule!, config, window, hideWindow, openExternal, log }
+    return {
+        feedbackModule: feedbackModule!,
+        config,
+        window,
+        hideWindow,
+        openExternal,
+        starWithGitHubCli,
+        log
+    }
 }
 
 /**
@@ -220,12 +231,26 @@ describe('star prompt', () => {
         openWindow(harness)
         expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
         expect(harness.openExternal).not.toHaveBeenCalled()
+        expect(harness.starWithGitHubCli).not.toHaveBeenCalled()
     })
 
-    it('opens the project on GitHub and is gone for good once starred', async () => {
+    it('stars the project with the GitHub CLI, only once asked to', async () => {
+        const harness = load('mac', {}, { windowOpens: 20 })
+        harness.starWithGitHubCli.mockResolvedValue(true)
+        openWindow(harness)
+        expect(harness.feedbackModule.getFeedbackPrompt()).toBe('github-star')
+        expect(harness.starWithGitHubCli).not.toHaveBeenCalled()
+        await expect(harness.feedbackModule.starOnGitHub()).resolves.toBe(true)
+        expect(harness.starWithGitHubCli).toHaveBeenCalledTimes(1)
+        expect(harness.openExternal).not.toHaveBeenCalled()
+        expect(harness.config.feedback.starPromptDismissed).toBe(true)
+        expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
+    })
+
+    it('opens the project on GitHub if the GitHub CLI cannot star it', async () => {
         const harness = load('mac', {}, { windowOpens: 20 })
         openWindow(harness)
-        await harness.feedbackModule.starOnGitHub()
+        await expect(harness.feedbackModule.starOnGitHub()).resolves.toBe(false)
         expect(harness.openExternal).toHaveBeenCalledWith(HOMEPAGE)
         expect(harness.config.feedback.starPromptDismissed).toBe(true)
         expect(harness.feedbackModule.getFeedbackPrompt()).toBeUndefined()
@@ -234,7 +259,7 @@ describe('star prompt', () => {
     it('is dismissed even if the browser cannot be opened', async () => {
         const harness = load('mac', {}, { windowOpens: 20 })
         harness.openExternal.mockRejectedValue(new Error('no browser'))
-        await expect(harness.feedbackModule.starOnGitHub()).resolves.toBeUndefined()
+        await expect(harness.feedbackModule.starOnGitHub()).resolves.toBe(false)
         expect(harness.config.feedback.starPromptDismissed).toBe(true)
         expect(harness.log.error).toHaveBeenCalled()
     })
