@@ -1,75 +1,204 @@
 <div align="center">
 
-<img src="docs/img/EarthWatch Icon-iOS-Default-1024x1024@1xTransparent.png" alt="EarthWatch App Icon" width="120" height="120">
+<img src="docs/img/icon.png" alt="SpaceEye app icon" width="128" height="128">
 
-### 📱 **SpaceEye for the iPhone is HERE!**
+<h1>SpaceEye</h1>
 
-**Download EarthWatch today!**
+<p><b>Live Earth from space, on your desktop.</b></p>
 
-<a href="https://apps.apple.com/au/app/earthwatch/id6757124855"><img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="120"></a>
+<p>
+SpaceEye keeps the latest image from a weather satellite on your Mac or Windows desktop,<br>
+with a new one every 15 to 20 minutes. Free and open source.
+</p>
 
----
+<p>
+<a href="https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?mt=12"><img src="docs/img/mas_badge_black.svg" alt="Download on the Mac App Store" height="48"></a>
+&nbsp;
+<a href="https://www.microsoft.com/store/apps/9NF3WZ8TT6MN?cid=storebadge&ocid=badge"><img src="docs/img/microsoft_store_badge.svg" alt="Download from the Microsoft Store" height="52"></a>
+</p>
+
+<p>
+<a href="https://github.com/KYDronePilot/SpaceEye/releases/latest"><img src="docs/img/badges/latest-release.svg" alt="Latest release"></a>
+<img src="docs/img/badges/supported-platforms.svg" alt="Platforms: macOS and Windows">
+<a href="LICENSE"><img src="docs/img/badges/license.svg" alt="License: MIT"></a>
+</p>
+
+<p>
+<a href="https://spaceeye.app">Website</a> ·
+<a href="#install">Install</a> ·
+<a href="#features">Features</a> ·
+<a href="#the-satellites">Satellites</a> ·
+<a href="https://github.com/KYDronePilot/SpaceEye/releases">Release notes</a> ·
+<a href="https://github.com/KYDronePilot/SpaceEye/issues">Report a bug</a>
+</p>
+
+<img src="docs/img/screenshots/hero.jpg" alt="A Mac desktop with a live satellite view of the continental US as its wallpaper, and SpaceEye's window open under its menu bar icon, showing a gallery of views to choose from" width="100%">
 
 </div>
 
-# SpaceEye
+## Features
 
-Live satellite imagery for your **Mac** or **Windows** desktop background.
+Pick a view, and SpaceEye does the rest. It downloads the newest image from a weather satellite in
+geostationary orbit and makes it your wallpaper. Watch storms form, the sun rise over the ocean and
+night fall across the continents, almost as they happen.
 
-<!-- ![Build](https://github.com/KYDronePilot/SpaceEye/workflows/Build/badge.svg) -->
-![Latest release](docs/img/badges/latest-release.svg)
-![Supported platforms](docs/img/badges/supported-platforms.svg)
-![License](docs/img/badges/license.svg)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/img/screenshots/views.jpg"><img src="docs/img/screenshots/views.jpg" alt="The Tropical Atlantic on a desktop, with the regional views listed in SpaceEye's window"></a>
+      <p><b>19 views from 5 satellites</b><br>The whole planet, or the region you live in. A view is picked for your time zone when you first open the app.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/img/screenshots/custom-views.jpg"><img src="docs/img/screenshots/custom-views.jpg" alt="A rectangle being dragged over a full disk image of the Earth to make a custom view"></a>
+      <p><b>Make your own views</b><br>Crop any full disk view to exactly the part of the Earth you want on your desktop. Keep as many as you like.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/img/screenshots/full-disk.jpg"><img src="docs/img/screenshots/full-disk.jpg" alt="The whole Earth in the middle of a desktop, with a slider in the settings for its size on screen"></a>
+      <p><b>The whole planet, sized to fit</b><br>Choose how much of the screen a full disk view fills. On a Mac, it always stays clear of the menu bar and Dock.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/img/screenshots/displays.jpg"><img src="docs/img/screenshots/displays.jpg" alt="The settings, with a switch for each connected display"></a>
+      <p><b>Every display, every desktop</b><br>Show SpaceEye on all of your displays and desktops, or only on the ones you choose.</p>
+    </td>
+  </tr>
+</table>
 
-<!-- ![Latest Mac ZIP downloads](https://img.shields.io/github/downloads/KYDronePilot/SpaceEye/latest/SpaceEye-1.2.1-mac.zip)
-![Latest Mac DMG downloads](https://img.shields.io/github/downloads/KYDronePilot/SpaceEye/latest/SpaceEye-1.2.1.dmg) -->
-![Latest Windows downloads](https://img.shields.io/github/downloads/KYDronePilot/SpaceEye/latest/SpaceEye-Setup-1.2.1.exe)
+And the rest:
 
-![App running on macOS](docs/img/macos_menubar.jpg)
+- **Sharp on any display.** Images up to 7,200 pixels wide, chosen to suit the resolution of each
+  display.
+- **Out of your way.** SpaceEye lives in the menu bar on a Mac and in the notification area on
+  Windows, and starts when you log in, if you want it to.
+- **At home on your system.** The window has the look of macOS on a Mac and of Windows on a PC, in
+  light or dark.
+- **Always know what you're seeing.** See when each image was taken, and when the next one is due.
+- **Backup mode.** When a live image isn't available, one from the same time on an earlier day is
+  shown instead.
+- **In two languages.** English and Simplified Chinese.
+- **Free.** No ads, no accounts and no in-app purchases.
+
+<p align="center">
+  <img src="docs/img/screenshots/windows-dark.jpg" alt="SpaceEye's window open above the Windows taskbar, in its dark theme, with a live view of Australia as the wallpaper" width="49%">
+  <img src="docs/img/screenshots/windows-light.jpg" alt="The same window in its light theme" width="49%">
+</p>
+<p align="center"><sub>SpaceEye on Windows, in its dark and its light theme.</sub></p>
 
 ## Install
 
 ### Mac
 
-<a href="https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?mt=12&amp;itsct=apps_box&amp;itscg=30200" style="display: inline-block; overflow: hidden; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-right-radius: 13px; border-bottom-left-radius: 13px; width: 250px; height: 83px;"><img src="docs/img/mas_badge_black.svg" alt="Download on the Mac App Store" style="border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-right-radius: 13px; border-bottom-left-radius: 13px; width: 250px; height: 83px;" width="250px" height="83px"></a>
+<a href="https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?mt=12"><img src="docs/img/mas_badge_black.svg" alt="Download on the Mac App Store" height="44"></a>
 
-Download from the **Mac App Store** by clicking the link above.
+- **Mac App Store** (recommended): the native Mac app, written in Swift. Its source is in
+  [SpaceEye-Swift](https://github.com/KYDronePilot/SpaceEye-Swift). Updates arrive through the
+  store. It needs macOS 12 or later.
+- **Direct download**: the app built from this repository, from the
+  [latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest). Get
+  `SpaceEye-<version>-arm64.dmg` for a Mac with Apple silicon, or `SpaceEye-<version>.dmg` for one
+  with an Intel processor. It is signed and notarized, updates itself, and needs macOS 13 or later.
 
 ### Windows
 
-<a href="//www.microsoft.com/store/apps/9NF3WZ8TT6MN?cid=storebadge&ocid=badge"><img src="docs/img/ms_badge_large.png" alt="Download from the Microsoft Store" width="250px" height="92px"/></a>
+<a href="https://www.microsoft.com/store/apps/9NF3WZ8TT6MN?cid=storebadge&ocid=badge"><img src="docs/img/microsoft_store_badge.svg" alt="Download from the Microsoft Store" height="48"></a>
 
-- **Recommended**: Download from the **Microsoft Store** by clicking the link
-  above (Microsoft account not needed).
-- Alternative: Follow the [installation instructions](https://github.com/KYDronePilot/SpaceEye/wiki/Installing-on-Windows)
-  to download and run the installer from the latest GitHub release.
-  - **Note**: You will have to dismiss warnings about the download being
-    potentially dangerous with this method.
+- **Microsoft Store** (recommended): you don't need a Microsoft account to download it, and updates
+  arrive through the store.
+- **Installer**: `SpaceEye-Setup-<version>.exe` from the
+  [latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest). The installer isn't
+  signed, so Windows warns that it could be dangerous. The
+  [installation guide](https://github.com/KYDronePilot/SpaceEye/wiki/Installing-on-Windows) shows
+  how to carry on. Once installed, SpaceEye updates itself.
 
-## About
+SpaceEye needs Windows 10 or later.
 
-SpaceEye is an open source desktop app which sets live, publicly available
-satellite imagery as your desktop background.
+### Coming from version 1?
 
-New images are downloaded approximately every 10 minutes to an hour (depending
-on the view), giving an up-to-date, high resolution view of the Earth from
-space.
+SpaceEye 3 needs macOS 13 or Windows 10, so versions up to 1.2.1 don't update to it by themselves.
+Install it over the old version yourself, from one of the places above. On Windows 7 and 8,
+[1.2.1](https://github.com/KYDronePilot/SpaceEye/releases/tag/v1.2.1) is the last version that
+runs.
 
-Currently, the app provides 12 views of the Earth from 5 different geostationary
-weather satellites: Himawari-8, GOES-17 (West), GOES-16 (East), Meteosat-8, and
-Meteosat-11. This list will hopefully be expanded in the future.
+## The satellites
 
-## Acknowledgements
+SpaceEye's views come from five weather satellites in geostationary orbit. Each one keeps station
+35,786 km above the equator and turns with the Earth, so it always looks down on the same side of
+it. New images arrive every 20 minutes from GOES and Himawari, and every 15 from Meteosat.
 
-Special thanks to [NOAA STAR](https://www.star.nesdis.noaa.gov/star/index.php)
-and the [Regional and Mesoscale Meteorology Branch
-(RAMMB)](http://rammb.cira.colostate.edu) of NOAA/NESDIS (located at Colorado
-State University) for providing the satellite imagery.
+| Satellite   | Operated by | Over the equator at | Views                                                                                |
+| ----------- | ----------- | ------------------- | ------------------------------------------------------------------------------------ |
+| GOES-West   | NOAA        | 137.2°W             | Full Disk, US West Coast, Tropical Pacific, Northern Pacific                         |
+| GOES-East   | NOAA        | 75.2°W              | Full Disk, Continental US, Tropical Atlantic, Northern and Southern South America    |
+| Meteosat-12 | EUMETSAT    | 0°                  | Full Disk, Europe, Northern Africa, Southern Africa                                  |
+| Meteosat-9  | EUMETSAT    | 45.5°E              | Full Disk, Middle East & South Asia                                                  |
+| Himawari-9  | JMA         | 140.7°E             | Full Disk, Australia, East Asia, Southeast Asia                                      |
 
-## Issues
+A full disk view shows the whole side of the planet that a satellite sees. Any of them can be
+cropped into a custom view of your own.
 
-If you encounter a bug or have a feature request, please create an issue on the
-[Issues page](https://github.com/KYDronePilot/SpaceEye/issues).
+## Questions
+
+<details>
+<summary><b>Is SpaceEye really free?</b></summary>
+
+Yes. There are no ads, no accounts and no in-app purchases, and the source code is all here.
+
+</details>
+
+<details>
+<summary><b>How often does my wallpaper change?</b></summary>
+
+Every 15 to 20 minutes, depending on the satellite your view comes from. SpaceEye fetches each new
+image in the background, so there is nothing for you to do.
+
+</details>
+
+<details>
+<summary><b>Why is my wallpaper dark?</b></summary>
+
+You are looking at the night side of the Earth. After sunset the imagery shows clouds in infrared
+over the lights of cities, and daylight returns with the sunrise.
+
+</details>
+
+<details>
+<summary><b>What happens when a satellite stops sending images?</b></summary>
+
+The view goes into backup mode: it shows an image from the same time on an earlier day until live
+images are back.
+
+</details>
+
+<details>
+<summary><b>Does it work with more than one display?</b></summary>
+
+Yes. Each display gets an image suited to its resolution, and you can choose which displays and
+desktops show SpaceEye.
+
+</details>
+
+<details>
+<summary><b>Where is SpaceEye's window?</b></summary>
+
+It opens from the eye icon: in the menu bar on a Mac, or in the notification area on Windows, where
+new icons start out behind the `^` arrow.
+
+</details>
+
+## The SpaceEye family
+
+| Repository                                                                             | What it is                                                                                    |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **SpaceEye** (this one)                                                                | The original app, for Mac and Windows, and the home of the project. TypeScript and Electron.  |
+| [SpaceEye-Swift](https://github.com/KYDronePilot/SpaceEye-Swift)                       | The native Mac app, which is the SpaceEye on the Mac App Store. Swift and SwiftUI.            |
+| [space-eye-mac-node-api](https://github.com/KYDronePilot/space-eye-mac-node-api)       | Native addon that sets the wallpaper of each display on macOS.                                |
+| [space-eye-windows-node-api](https://github.com/KYDronePilot/space-eye-windows-node-api) | Native addon that sets the wallpaper of each display on Windows.                            |
+| [space-eye-satellite-config](https://github.com/KYDronePilot/space-eye-satellite-config) | The list of satellites and views that the apps download.                                    |
+| [space-eye-icons](https://github.com/KYDronePilot/space-eye-icons)                     | The app and menu bar icons.                                                                   |
+
+Found a bug, or have an idea for either app? Please
+[open an issue](https://github.com/KYDronePilot/SpaceEye/issues) here.
 
 ## Development
 
@@ -77,14 +206,15 @@ If you encounter a bug or have a feature request, please create an issue on the
 
 - Node.js 26
 - Yarn 1.x
-- [Visual Studio Build
-  Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the
-  "Desktop development with C++" workload (if on Windows)
+- On Windows, the
+  [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the
+  "Desktop development with C++" workload
+- On macOS, Xcode 26 or later to package the app (its icon is an Icon Composer document)
 
-[VS Code](https://code.visualstudio.com) is recommended for development, but not
-required. The repo includes configs and recommended extensions.
+[VS Code](https://code.visualstudio.com) is recommended, but not required. The repository includes
+its settings and recommended extensions.
 
-### Setup
+### Set up
 
 ```bash
 git clone https://github.com/KYDronePilot/SpaceEye.git
@@ -95,7 +225,7 @@ yarn run build
 
 ### Start in dev mode
 
-Opens Chromium dev tools and watches renderer files.
+Opens the Chromium dev tools and watches the renderer's files.
 
 ```bash
 yarn run start-dev
@@ -103,28 +233,42 @@ yarn run start-dev
 
 ### Package the app
 
-Builds and packages app for distribution.
-
-If on macOS, creates DMG and ZIP files for Intel and for Apple Silicon Macs, or
-if on Windows, creates NSIS executable installer.
+Builds the app and packages it for distribution: DMG and ZIP files for Intel and for Apple Silicon
+Macs on macOS, or the installer and the Microsoft Store package on Windows.
 
 ```bash
 yarn run dist
 ```
 
-On macOS, this checks the packaged apps afterwards. It starts both, except that
-an Intel Mac can't start the Apple Silicon one:
+On macOS, this checks the packaged apps afterwards. It starts both, except that an Intel Mac can't
+start the Apple Silicon one:
 
 ```bash
 node scripts/checkMacBuilds.js
 ```
 
+### Release a version
+
+1. Set the version in `package.json`.
+2. Push a tag with the version, such as `v3.0.0`.
+3. The [Build workflow](.github/workflows/ci.yaml) packages the apps for macOS and Windows, signs
+   and notarizes the Mac ones, checks them, and uploads them to a draft release on GitHub.
+4. Look over the draft, then publish it. Installed copies update themselves from the newest
+   published release.
+
 ## Privacy
 
-The only data collected are server logs when downloading the [satellite config
-file](https://spaceeye-satellite-configs.s3.us-east-2.amazonaws.com/1.0.1/config.json).
-This config file contains metadata and links to the satellite images provided by
-NOAA and RAMMB.
+SpaceEye has no accounts, no ads and no analytics. It connects to the internet to download the
+[list of views](https://spaceeye-satellite-configs.s3.us-east-2.amazonaws.com/1.2.0/config.json)
+and the satellite images, and, if it wasn't installed from a store, to look for new versions of
+itself on GitHub. The only data collected are the server logs of those downloads.
+
+## Acknowledgements
+
+Special thanks to [NOAA STAR](https://www.star.nesdis.noaa.gov/star/index.php) and the
+[Regional and Mesoscale Meteorology Branch (RAMMB)](http://rammb.cira.colostate.edu) of NOAA/NESDIS
+(located at Colorado State University) for providing the satellite imagery. GOES is operated by
+NOAA, Meteosat by EUMETSAT and Himawari by the Japan Meteorological Agency.
 
 ## License
 

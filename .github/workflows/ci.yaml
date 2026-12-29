@@ -62,8 +62,10 @@ jobs:
       - name: Electron Builder (macOS)
         if: startsWith(matrix.os, 'macos')
         # Signs the apps with the certificate in CSC_LINK and notarizes them. On a version tag, also
-        # publishes them to the tag's GitHub release.
-        run: yarn electron-builder --mac ${{ startsWith(github.ref, 'refs/tags/v') && '--publish always' || '' }}
+        # publishes them to the tag's GitHub release. Any other build publishes nothing: left to
+        # itself, electron-builder uploads the builds of any branch to a draft release of the same
+        # version, over the ones that were built from the tag.
+        run: yarn electron-builder --mac ${{ startsWith(github.ref, 'refs/tags/v') && '--publish always' || '--publish never' }}
         env:
           GH_TOKEN: ${{ secrets.github_token }}
           CSC_LINK: ${{ secrets.mac_certs }}
@@ -73,8 +75,9 @@ jobs:
 
       - name: Electron Builder (Windows)
         if: startsWith(matrix.os, 'windows')
-        # On a version tag, also publishes the builds to the tag's GitHub release
-        run: yarn electron-builder --windows ${{ startsWith(github.ref, 'refs/tags/v') && '--publish always' || '' }}
+        # On a version tag, also publishes the builds to the tag's GitHub release. Any other build
+        # publishes nothing: see the step for macOS.
+        run: yarn electron-builder --windows ${{ startsWith(github.ref, 'refs/tags/v') && '--publish always' || '--publish never' }}
         env:
           GH_TOKEN: ${{ secrets.github_token }}
 
