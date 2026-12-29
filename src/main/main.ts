@@ -775,8 +775,8 @@ ipc.answerRenderer(DISMISS_STAR_PROMPT, () => {
     dismissStarPrompt()
 })
 
-ipc.answerRenderer(STAR_ON_GITHUB, async () => {
-    await starOnGitHub()
+ipc.answerRenderer<void, boolean>(STAR_ON_GITHUB, () => {
+    return starOnGitHub()
 })
 
 ipc.answerRenderer(DISMISS_REVIEW_PROMPT, () => {

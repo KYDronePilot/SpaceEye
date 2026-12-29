@@ -7,7 +7,8 @@
  *
  * - A build downloaded directly shows a prompt in the window to star the
  *   project on GitHub, every time the window is open until the user closes
- *   the prompt.
+ *   the prompt. The project is starred right away for a user of the GitHub
+ *   CLI, and opened in the browser for anyone else.
  * - A build from the Mac App Store asks the store to show its own prompt for
  *   rating and reviewing the app, shortly after the window is opened. Nothing
  *   is shown in the window itself.
@@ -30,6 +31,7 @@ import {
 } from '../shared/feedback'
 import { AppConfigStore } from './app_config_store'
 import { BUILD_TYPE, BuildType } from './consts'
+import { starWithGitHubCli } from './github_cli'
 
 const log = electronLog.scope('feedback')
 
@@ -440,15 +442,25 @@ export function dismissStarPrompt(): void {
 }
 
 /**
- * Open the project's page on GitHub in the browser for the user to star it,
- * which also dismisses the prompt to.
+ * Star the project on GitHub, which the user has agreed to in the prompt. This
+ * also dismisses the prompt.
+ *
+ * If it can't be starred for them, the project's page is opened in the browser
+ * for the user to star it there.
+ *
+ * @returns Whether the project was starred, rather than opened in the browser
  */
-export async function starOnGitHub(): Promise<void> {
+export async function starOnGitHub(): Promise<boolean> {
     dismissStarPrompt()
+    if (await starWithGitHubCli()) {
+        log.info('Starred the project on GitHub')
+        return true
+    }
     log.info('Opening the project on GitHub')
     try {
         await shell.openExternal(APP_HOMEPAGE)
     } catch (error) {
         log.error('Failed to open the project on GitHub:', error)
     }
+    return false
 }

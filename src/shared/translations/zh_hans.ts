@@ -157,6 +157,9 @@ export const ZH_HANS = {
     'Give us a star on GitHub to let us know!': '在 GitHub 上给我们加个星标，让我们知道吧！',
     Dismiss: '忽略',
     'Star on GitHub': '在 GitHub 上加星标',
+    'Starring…': '正在加星标…',
+    'Thanks for the star!': '感谢你的星标！',
+    'It really helps SpaceEye grow.': '这对 SpaceEye 的成长很有帮助。',
 
     // Asking for a rating in the Microsoft Store
     'Rate it in the Microsoft Store to let us know! You need a Microsoft account, and may be asked to sign in.':
