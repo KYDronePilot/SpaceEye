@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What SignPath signs: the Windows installer, in the ZIP file that GitHub makes of the artifact the
+  Build workflow uploads. SignPath refuses a file that doesn't have the name and version of the
+  build. This is a copy for the record: the one in use is set in the project's settings on
+  SignPath, under the artifact configurations, and has to be changed there.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="SpaceEye Setup ${version}.exe" product-name="SpaceEye" product-version="${version}">
+      <authenticode-sign description="SpaceEye" description-url="https://spaceeye.app" />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

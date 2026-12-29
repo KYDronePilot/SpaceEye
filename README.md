@@ -109,7 +109,8 @@ And the rest:
   [latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest). The installer isn't
   signed, so Windows warns that it could be dangerous. The
   [installation guide](https://github.com/KYDronePilot/SpaceEye/wiki/Installing-on-Windows) shows
-  how to carry on. Once installed, SpaceEye updates itself.
+  how to carry on. Once installed, SpaceEye updates itself. Later versions are to be signed through
+  the SignPath Foundation: see the [code signing policy](#code-signing-policy).
 
 SpaceEye needs Windows 10 or later.
 
@@ -253,15 +254,37 @@ node scripts/checkMacBuilds.js
 2. Push a tag with the version, such as `v3.0.0`.
 3. The [Build workflow](.github/workflows/ci.yaml) packages the apps for macOS and Windows, signs
    and notarizes the Mac ones, checks them, and uploads them to a draft release on GitHub.
-4. Look over the draft, then publish it. Installed copies update themselves from the newest
-   published release.
+4. If signing with SignPath is set up, approve the signing request for the Windows installer there.
+   The workflow waits up to four hours for it, then puts the signed installer in the draft.
+5. Once the workflow has passed, look over the draft, then publish it. Installed copies update
+   themselves from the newest published release.
+
+Signing the Windows installer takes the variable `SIGNPATH_ORGANIZATION_ID` and the secret
+`SIGNPATH_API_TOKEN` in the repository's settings. Without the variable, the installer is left
+unsigned. To try it out with SignPath's test certificate, start the Build workflow by hand with
+"Sign the Windows installer with SignPath's test certificate" ticked: that publishes nothing.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- **What is signed**: the Windows installer in the
+  [releases](https://github.com/KYDronePilot/SpaceEye/releases), from the first release after the
+  SignPath Foundation accepts SpaceEye. Versions up to 3.0.0 are not signed. Every signed installer
+  is built from this repository by its [Build workflow](.github/workflows/ci.yaml), on GitHub's own
+  machines.
+- **Committer, reviewer and approver**: [Michael Galliers](https://github.com/KYDronePilot), who
+  reviews every change proposed by others, and approves the signing of each release by hand.
+- **Privacy policy**: see [Privacy](#privacy).
 
 ## Privacy
 
 SpaceEye has no accounts, no ads and no analytics. It connects to the internet to download the
 [list of views](https://spaceeye-satellite-configs.s3.us-east-2.amazonaws.com/1.2.0/config.json)
 and the satellite images, and, if it wasn't installed from a store, to look for new versions of
-itself on GitHub. The only data collected are the server logs of those downloads.
+itself on GitHub. The only data collected are the server logs of those downloads. For the downloads
+from GitHub, see [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Acknowledgements
 
