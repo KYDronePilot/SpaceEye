@@ -271,7 +271,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 
 - **What is signed**: the Windows installer in the
   [releases](https://github.com/KYDronePilot/SpaceEye/releases), from the first release after the
-  SignPath Foundation accepts SpaceEye. Versions up to 3.0.1 are not signed. Every signed installer
+  SignPath Foundation accepts SpaceEye. Versions up to 3.0.2 are not signed. Every signed installer
   is built from this repository by its [Build workflow](.github/workflows/ci.yaml), on GitHub's own
   machines.
 - **Committer, reviewer and approver**: [Michael Galliers](https://github.com/KYDronePilot), who
