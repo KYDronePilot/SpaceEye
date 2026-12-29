@@ -24,7 +24,10 @@ let isWindowVisible = false
 function tryUpdating() {
     if (isUpdateDownloaded && !isWindowVisible && AppConfigStore.autoUpdate) {
         log.info('Doing full-auto update in background')
-        autoUpdater.quitAndInstall()
+        // Not right away: this is called while the menubar is in the middle of hiding the window.
+        // On macOS, installing closes the window before it returns, which would leave the menubar
+        // hiding a window that is gone, and the user with an error message.
+        setImmediate(() => autoUpdater.quitAndInstall())
     } else {
         log.info(
             'Unable to do full-auto update. Is downloaded:',
