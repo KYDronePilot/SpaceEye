@@ -9,6 +9,11 @@ on:
     tags: [v*]
   # Lets the build be started by hand for any branch
   workflow_dispatch:
+    inputs:
+      test_signing:
+        description: Sign the Windows installer with SignPath's test certificate
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -17,6 +22,12 @@ jobs:
     strategy:
       matrix:
         os: [macos-15, windows-latest]
+
+    env:
+      # Whether to have the Windows installer signed by SignPath: for a version tag, or when asked
+      # for by hand. Until the variable and the secret SIGNPATH_API_TOKEN are set in the settings of
+      # the repository, the installer is left unsigned.
+      SIGN_INSTALLER: ${{ startsWith(matrix.os, 'windows') && vars.SIGNPATH_ORGANIZATION_ID != '' && (startsWith(github.ref, 'refs/tags/v') || inputs.test_signing == true) }}
 
     steps:
       - name: Check out Git repository
@@ -81,10 +92,57 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.github_token }}
 
+      - name: Upload the Windows installer for signing
+        if: env.SIGN_INSTALLER == 'true'
+        id: unsigned-installer
+        # SignPath takes the installer from here, which is how it knows that it was built by this
+        # workflow from this repository
+        uses: actions/upload-artifact@v7
+        with:
+          name: SpaceEye-unsigned-installer
+          path: |
+            release/SpaceEye Setup *.exe
+            !release/*__uninstaller*
+          if-no-files-found: error
+
+      - name: Read the version
+        if: env.SIGN_INSTALLER == 'true'
+        id: package
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Sign the Windows installer
+        if: env.SIGN_INSTALLER == 'true'
+        # A release has to be approved on SignPath by hand: this waits up to four hours for that. If
+        # it takes longer, run the job again.
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: SpaceEye
+          signing-policy-slug: ${{ startsWith(github.ref, 'refs/tags/v') && 'release-signing' || 'test-signing' }}
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.package.outputs.version }}"
+          wait-for-completion-timeout-in-seconds: 14400
+          output-artifact-directory: signed
+
+      - name: Take the signed Windows installer
+        if: env.SIGN_INSTALLER == 'true'
+        # Also writes the update feed again, for the signed installer: see scripts/signedInstaller.js
+        run: node scripts/signedInstaller.js take signed ${{ !startsWith(github.ref, 'refs/tags/v') && '--test' || '' }}
+
       - name: Check the update feed of the builds
         # Fails if copies of SpaceEye that can't run these builds would take them as an update: see
         # scripts/updateFeed.js
         run: node scripts/updateFeed.js check-builds
+
+      - name: Upload the signed Windows installer to the release
+        if: env.SIGN_INSTALLER == 'true' && startsWith(github.ref, 'refs/tags/v')
+        # Over the unsigned one, which electron-builder uploaded above
+        run: node scripts/signedInstaller.js upload
+        env:
+          GH_TOKEN: ${{ secrets.github_token }}
 
       - name: Check the update feed of the release
         if: startsWith(github.ref, 'refs/tags/v')
