@@ -133,6 +133,8 @@ export const ZH_HANS = {
     'Report a bug': '报告问题',
     'Copyright © 2020 Michael Galliers. {license} License.':
         '版权所有 © 2020 Michael Galliers。{license} 许可证。',
+    'Contains modified EUMETSAT Meteosat data {year}.':
+        '包含经修改的 EUMETSAT Meteosat 数据 {year}。',
     'Quit SpaceEye': '退出 SpaceEye',
 
     // First run

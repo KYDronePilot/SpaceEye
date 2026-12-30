@@ -297,6 +297,8 @@ Special thanks to [NOAA STAR](https://www.star.nesdis.noaa.gov/star/index.php) a
 (located at Colorado State University) for providing the satellite imagery. GOES is operated by
 NOAA, Meteosat by EUMETSAT and Himawari by the Japan Meteorological Agency.
 
+Contains modified [EUMETSAT](https://www.eumetsat.int) Meteosat data 2026.
+
 ## License
 
 MIT © [Michael Galliers](https://github.com/KYDronePilot)

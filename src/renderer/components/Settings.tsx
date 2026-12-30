@@ -413,6 +413,18 @@ function openAcknowledgements(): void {
 }
 
 /**
+ * Get the credit that EUMETSAT asks for wherever its satellites' images are used: Article 6 of
+ * https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf.
+ *
+ * @returns Credit, with the year the images are from
+ */
+function getEumetsatCredit(): string {
+    return t('Contains modified EUMETSAT Meteosat data {year}.', {
+        year: new Date().getFullYear()
+    })
+}
+
+/**
  * Open the page for reporting a bug.
  */
 function openBugReports(): void {
@@ -540,6 +552,8 @@ const MacSettings: React.FC<SettingsProps> = props => (
         </Group>
         <Footnote>
             {t('Copyright © 2020 Michael Galliers. {license} License.', { license: APP_LICENSE })}
+            <br />
+            {getEumetsatCredit()}
         </Footnote>
 
         <QuitRow>
@@ -631,6 +645,7 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
                             license: APP_LICENSE
                         })}
                     </small>
+                    <small>{getEumetsatCredit()}</small>
                 </RowText>
             </Row>
             <Row style={{ minHeight: 0, gap: 8, justifyContent: 'flex-end' }}>
