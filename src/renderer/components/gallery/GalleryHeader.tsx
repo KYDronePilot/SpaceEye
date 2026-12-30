@@ -5,6 +5,7 @@ import { t } from '../../../shared/localization'
 import { bySkin, SKIN_NAME } from '../../skin'
 import { IconButton } from '../ui/controls'
 import { EyeIcon, GearIcon, PlusIcon, RefreshIcon } from '../ui/icons'
+import { useUpdateOffer } from '../useUpdateOffer'
 
 const Header = styled.div`
     display: flex;
@@ -63,6 +64,26 @@ const Spinner = styled.span<{ isSpinning: boolean }>`
         `}
 `
 
+/**
+ * Button for opening the settings, which the dot is placed on.
+ */
+const SettingsButton = styled(IconButton)`
+    position: relative;
+`
+
+/**
+ * Dot saying that there is something new in the settings.
+ */
+const Dot = styled.span`
+    position: absolute;
+    top: ${bySkin({ mac: '1px', windows: '4px' })};
+    right: ${bySkin({ mac: '1px', windows: '4px' })};
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: ${props => props.theme.skin.accent};
+`
+
 interface GalleryHeaderProps {
     /**
      * Whether a new image is being downloaded right now
@@ -83,6 +104,8 @@ interface GalleryHeaderProps {
 const GalleryHeader: React.FC<GalleryHeaderProps> = props => {
     const { isRefreshing, onRefresh, onOpenSettings, onNewView } = props
     const isMac = SKIN_NAME === 'mac'
+    const isUpdateOffered = useUpdateOffer() !== undefined
+    const settingsLabel = isUpdateOffered ? t('Settings (update available)') : t('Settings')
     return (
         <Header>
             {!isMac && <EyeIcon size={18} />}
@@ -102,9 +125,14 @@ const GalleryHeader: React.FC<GalleryHeaderProps> = props => {
                     <RefreshIcon />
                 </Spinner>
             </IconButton>
-            <IconButton aria-label={t('Settings')} title={t('Settings')} onClick={onOpenSettings}>
+            <SettingsButton
+                aria-label={settingsLabel}
+                title={settingsLabel}
+                onClick={onOpenSettings}
+            >
                 <GearIcon />
-            </IconButton>
+                {isUpdateOffered && <Dot />}
+            </SettingsButton>
         </Header>
     )
 }

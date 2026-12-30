@@ -51,6 +51,7 @@ import {
     RefreshIcon,
     ThemeIcon
 } from './ui/icons'
+import UpdateRow from './UpdateRow'
 
 /**
  * Whether the app came from an app store, which then keeps it up to date.
@@ -485,6 +486,7 @@ const MacSettings: React.FC<SettingsProps> = props => (
                     />
                 </Row>
             )}
+            <UpdateRow />
             <Row>
                 <RowText>{t('Theme')}</RowText>
                 <ThemePicker />
@@ -587,6 +589,7 @@ const WindowsSettings: React.FC<SettingsProps> = props => (
                         onChange={props.onClickAutoUpdateSwitch}
                     />
                 </Row>
+                <UpdateRow />
             </Group>
         )}
         <Group>

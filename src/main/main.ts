@@ -31,6 +31,7 @@ import {
     DELETE_CUSTOM_VIEW_CHANNEL,
     DISMISS_REVIEW_PROMPT,
     DISMISS_STAR_PROMPT,
+    DISMISS_UPDATE_NOTICE,
     DOWNLOAD_THUMBNAIL_CHANNEL,
     GET_AUTO_UPDATE,
     GET_CURRENT_VIEW_CHANNEL,
@@ -42,7 +43,10 @@ import {
     GET_SATELLITE_CONFIG_CHANNEL,
     GET_START_ON_LOGIN,
     GET_THEME,
+    GET_UPDATE_NOTICE,
+    GET_UPDATE_OFFER,
     GET_VIEW_DOWNLOAD_TIME,
+    INSTALL_UPDATE,
     OPEN_WINDOWS_ICON_SETTINGS,
     QUIT_APPLICATION_CHANNEL,
     RATE_IN_STORE,
@@ -58,10 +62,12 @@ import {
     SHOW_ON_CURRENT_DESKTOPS,
     STAR_ON_GITHUB,
     UPDATE_CUSTOM_VIEW_CHANNEL,
+    UPDATE_OFFER_ALERT_CHANNEL,
     VISIBILITY_CHANGE_ALERT_CHANNEL
 } from '../shared/IpcDefinitions'
 import { toLanguageArgument } from '../shared/localization'
 import { ThemeChoice } from '../shared/theme'
+import { UpdateOffer } from '../shared/updates'
 import { isInTaskbar } from '../shared/window_shell'
 import { AppConfigStore } from './app_config_store'
 import { BUILD_TYPE } from './consts'
@@ -90,7 +96,20 @@ import {
 import { LANGUAGE } from './language'
 import { SatelliteConfigStore } from './satellite_config_store'
 import { Initiator } from './update_lock'
-import { setWindowVisibility, startUpdateChecking } from './updater'
+import {
+    dismissUpdateNotice,
+    getUpdateNotice,
+    isUpdateNoticeDue,
+    recordFirstVersion
+} from './update_notice'
+import {
+    applyAutoUpdateSetting,
+    getUpdateOffer,
+    installUpdate,
+    onUpdateOfferChange,
+    setWindowVisibility,
+    startUpdateChecking
+} from './updater'
 import { formatAxiosError } from './utils'
 import { latestViewDownloadTimes, WallpaperManager } from './wallpaper_manager'
 import {
@@ -126,6 +145,8 @@ applyTheme(AppConfigStore.theme)
 resolveDnsBeforeRequests()
 
 startUpdateChecking()
+
+recordFirstVersion()
 
 /**
  * Heartbeat function which runs every `HEARTBEAT_INTERVAL` seconds to perform
@@ -325,6 +346,7 @@ mb.on('after-create-window', () => {
 
     mb.on('hide', () => {
         visibilityChangeAlert(false)
+        dismissUpdateNotice()
         setWindowVisibility(false)
         updateToolbarIcon()
         // Other icons come and go, so take note of where the icon is in the taskbar now
@@ -681,6 +703,32 @@ ipc.answerRenderer<void, boolean>(GET_AUTO_UPDATE, () => {
 
 ipc.answerRenderer<boolean>(SET_AUTO_UPDATE, autoUpdate => {
     AppConfigStore.autoUpdate = autoUpdate
+    // Not waited for: it can start a download
+    applyAutoUpdateSetting()
+})
+
+// Keeps the window up to date on an update that is offered in it
+onUpdateOfferChange(offer => {
+    if (mb.window !== undefined) {
+        ipc.callRenderer<UpdateOffer | undefined>(mb.window, UPDATE_OFFER_ALERT_CHANNEL, offer)
+    }
+})
+
+ipc.answerRenderer<void, UpdateOffer | undefined>(GET_UPDATE_OFFER, () => {
+    return getUpdateOffer()
+})
+
+ipc.answerRenderer(INSTALL_UPDATE, () => {
+    // Not waited for: it lasts until the update is downloaded
+    installUpdate()
+})
+
+ipc.answerRenderer<void, string | undefined>(GET_UPDATE_NOTICE, () => {
+    return getUpdateNotice()
+})
+
+ipc.answerRenderer(DISMISS_UPDATE_NOTICE, () => {
+    dismissUpdateNotice()
 })
 
 ipc.answerRenderer<void, ThemeChoice>(GET_THEME, () => {
@@ -768,7 +816,8 @@ ipc.answerRenderer<number, number | undefined>(GET_VIEW_DOWNLOAD_TIME, viewId =>
 })
 
 ipc.answerRenderer<void, FeedbackPrompt | undefined>(GET_FEEDBACK_PROMPT, () => {
-    return getFeedbackPrompt()
+    // Both go in the same place in the window. The prompt can wait until the window is next opened.
+    return isUpdateNoticeDue() ? undefined : getFeedbackPrompt()
 })
 
 ipc.answerRenderer(DISMISS_STAR_PROMPT, () => {
