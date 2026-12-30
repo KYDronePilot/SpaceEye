@@ -14,7 +14,7 @@ with a new one every 15 to 20 minutes. Free and open source.
 <p>
 <a href="https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?mt=12"><img src="docs/img/mas_badge_black.svg" alt="Download on the Mac App Store" height="48"></a>
 &nbsp;
-<a href="https://www.microsoft.com/store/apps/9NF3WZ8TT6MN?cid=storebadge&ocid=badge"><img src="docs/img/microsoft_store_badge.svg" alt="Download from the Microsoft Store" height="52"></a>
+<a href="https://github.com/KYDronePilot/SpaceEye/releases/latest"><img src="docs/img/github_windows_badge.svg" alt="Download for Windows on GitHub" height="48"></a>
 </p>
 
 <p>
@@ -101,18 +101,16 @@ And the rest:
 
 ### Windows
 
-<a href="https://www.microsoft.com/store/apps/9NF3WZ8TT6MN?cid=storebadge&ocid=badge"><img src="docs/img/microsoft_store_badge.svg" alt="Download from the Microsoft Store" height="48"></a>
+<a href="https://github.com/KYDronePilot/SpaceEye/releases/latest"><img src="docs/img/github_windows_badge.svg" alt="Download for Windows on GitHub" height="44"></a>
 
-- **Microsoft Store** (recommended): you don't need a Microsoft account to download it, and updates
-  arrive through the store.
-- **Installer**: `SpaceEye-Setup-<version>.exe` from the
-  [latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest). The installer isn't
-  signed, so Windows warns that it could be dangerous. The
-  [installation guide](https://github.com/KYDronePilot/SpaceEye/wiki/Installing-on-Windows) shows
-  how to carry on. Once installed, SpaceEye updates itself. Later versions are to be signed through
-  the SignPath Foundation: see the [code signing policy](#code-signing-policy).
+Get `SpaceEye-Setup-<version>.exe` from the
+[latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest). Once installed, SpaceEye
+updates itself. It needs Windows 10 or later.
 
-SpaceEye needs Windows 10 or later.
+The installer isn't signed, so Windows warns that it could be dangerous. The
+[installation guide](https://github.com/KYDronePilot/SpaceEye/wiki/Installing-on-Windows#step-2-dismiss-browser-warnings)
+shows how to carry on. Later versions are to be signed through the SignPath Foundation: see the
+[code signing policy](#code-signing-policy).
 
 ### Coming from version 1?
 
