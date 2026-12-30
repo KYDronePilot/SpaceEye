@@ -4,6 +4,9 @@
   Build workflow uploads. SignPath refuses a file that doesn't have the name and version of the
   build. This is a copy for the record: the one in use is set in the project's settings on
   SignPath, under the artifact configurations, and has to be changed there.
+
+  The signature has no description or description-url: SignPath's open source subscription sets its
+  own and refuses a configuration that has either.
 -->
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <parameters>
@@ -11,7 +14,7 @@
   </parameters>
   <zip-file>
     <pe-file path="SpaceEye Setup ${version}.exe" product-name="SpaceEye" product-version="${version}">
-      <authenticode-sign description="SpaceEye" description-url="https://spaceeye.app" />
+      <authenticode-sign />
     </pe-file>
   </zip-file>
 </artifact-configuration>
