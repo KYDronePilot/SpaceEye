@@ -145,7 +145,7 @@ export const ZH_HANS = {
         '选择一个地球视图，SpaceEye 会将它显示在你的桌面上，并始终保持为来自太空的最新图像。',
     'Choose another': '选择其他视图',
     'Keep the view live after a restart': '重新启动后继续保持视图更新',
-    'Otherwise you are asked before each update': '否则每次更新前都会询问你',
+    'Otherwise, install updates from Settings': '否则请在“设置”中安装更新',
     'Keep the icon in view': '让图标保持可见',
     'Windows tucks new icons behind the ^ arrow': 'Windows 会将新图标收在 ^ 箭头后面',
     'Taskbar settings': '任务栏设置',
@@ -168,11 +168,19 @@ export const ZH_HANS = {
     'Rate SpaceEye': '为 SpaceEye 评分',
 
     // Updates
-    'Update Ready to Install': '更新已准备好安装',
-    'A new version of SpaceEye is ready to install. Restart application to apply the update.':
-        '新版本的 SpaceEye 已准备好安装。重新启动应用程序以应用更新。',
-    Restart: '重新启动',
-    Later: '稍后'
+    'Update available': '有可用更新',
+    'Settings (update available)': '设置（有可用更新）',
+    'SpaceEye {version} is out. The app restarts to install it.':
+        'SpaceEye {version} 已发布。应用将重新启动以进行安装。',
+    'Downloading SpaceEye {version}…': '正在下载 SpaceEye {version}…',
+    'Downloading SpaceEye {version}… {percentage}%': '正在下载 SpaceEye {version}… {percentage}%',
+    'SpaceEye is about to restart.': 'SpaceEye 即将重新启动。',
+    'SpaceEye {version} couldn’t be installed.': '无法安装 SpaceEye {version}。',
+    Install: '安装',
+    'Installing…': '正在安装…',
+    'SpaceEye has been updated': 'SpaceEye 已更新',
+    'You now have version {version}.': '当前版本为 {version}。',
+    'What’s new': '新功能'
 }
 
 /**

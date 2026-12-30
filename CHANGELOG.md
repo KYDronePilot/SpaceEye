@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic
 Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- A notice in the window after SpaceEye has been updated, with a link to what's
+  new.
+- With automatic updates turned off, a dot on the settings button shows when an
+  update is available, and the settings have a button to install it.
+
+### Changed
+
+- Updates that install automatically on Windows no longer show the installer's
+  progress window.
+- With automatic updates turned off, updates are only downloaded and installed
+  when the user asks for it. They used to be downloaded anyway and installed
+  when the app was quit, and a message box interrupted the user to ask about
+  them.
+
+### Fixed
+
+- On macOS, when an update takes an administrator's password to install, the
+  user is only asked for it once. The prompt used to come back every ten minutes
+  after it was canceled.
+
 ## [3.0.2]
 
 ### Fixed

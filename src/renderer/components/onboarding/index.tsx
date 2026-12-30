@@ -367,7 +367,7 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                             <Row>
                                 <RowText>
                                     {t('Update automatically')}
-                                    <small>{t('Otherwise you are asked before each update')}</small>
+                                    <small>{t('Otherwise, install updates from Settings')}</small>
                                 </RowText>
                                 <Switch
                                     label={t('Update automatically')}
@@ -392,7 +392,7 @@ const FirstRun: React.FC<FirstRunProps> = props => {
                                 <RefreshIcon size={18} />
                                 <RowText>
                                     {t('Update automatically')}
-                                    <small>{t('Otherwise you are asked before each update')}</small>
+                                    <small>{t('Otherwise, install updates from Settings')}</small>
                                 </RowText>
                                 <Switch
                                     label={t('Update automatically')}

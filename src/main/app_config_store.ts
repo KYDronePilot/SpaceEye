@@ -34,6 +34,7 @@ const WALLPAPER_TARGET_MODE_KEY = 'WALLPAPER_TARGET_MODE'
 const DISPLAY_CHOICES_KEY = 'DISPLAY_CHOICES'
 const FEEDBACK_KEY = 'FEEDBACK'
 const THEME_KEY = 'THEME'
+const LAST_SEEN_VERSION_KEY = 'LAST_SEEN_VERSION'
 
 export class AppConfigStore {
     private static store = new Store()
@@ -80,6 +81,21 @@ export class AppConfigStore {
     public static set autoUpdate(value: boolean) {
         log.debug('Setting auto update to:', value)
         AppConfigStore.store.set(AUTO_UPDATE_KEY, value)
+    }
+
+    /**
+     * Version of the app that the user knows they have: the one they started out with, or were
+     * last told about. Not known for users of version 3.0.2 or earlier, which didn't save it.
+     *
+     * @returns Version, if known
+     */
+    public static get lastSeenVersion(): string | undefined {
+        return AppConfigStore.store.get(LAST_SEEN_VERSION_KEY) as string | undefined
+    }
+
+    public static set lastSeenVersion(value: string | undefined) {
+        log.debug('Setting last seen version to:', value)
+        AppConfigStore.store.set(LAST_SEEN_VERSION_KEY, value)
     }
 
     /**

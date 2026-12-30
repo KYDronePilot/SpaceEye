@@ -12,6 +12,7 @@ import Gallery from './gallery/Gallery'
 import FirstRun from './onboarding'
 import Settings from './Settings'
 import { GlobalStyle, Page, WindowSurface } from './ui/controls'
+import UpdateNotice from './UpdateNotice'
 
 export interface ImagePickerPageState {
     /**
@@ -77,6 +78,7 @@ class ImagePickerPage extends React.Component<RouteComponentProps, ImagePickerPa
                     onOpenSettings={() => this.props.history.push('/settings')}
                 />
                 <FeedbackPrompt />
+                <UpdateNotice />
             </Page>
         )
     }
