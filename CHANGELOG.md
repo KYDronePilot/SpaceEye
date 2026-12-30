@@ -24,6 +24,12 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   when the app was quit, and a message box interrupted the user to ask about
   them.
 
+### Fixed
+
+- On macOS, when an update takes an administrator's password to install, the
+  user is only asked for it once. The prompt used to come back every ten minutes
+  after it was canceled.
+
 ## [3.0.2]
 
 ### Fixed

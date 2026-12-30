@@ -8,9 +8,17 @@
  *   sight once the window is closed, or when the user quits the app.
  * - If they don't, it is only offered to them, in the settings. It is
  *   downloaded and installed when they ask for it, and not before.
+ *
+ * On macOS, it is the system that installs an update. The app hands it over
+ * once it is downloaded, which takes the system some seconds to check and
+ * unpack. From then on, the system installs it as soon as the app quits, for
+ * whatever reason, and that can't be taken back. All that can be done is to
+ * hand over another update, which takes the place of the one before.
  */
+import { autoUpdater as systemUpdater } from 'electron'
 import electronLog from 'electron-log'
 import { autoUpdater } from 'electron-updater'
+import { once } from 'events'
 import { isEqual } from 'lodash'
 import { setInterval } from 'timers'
 
@@ -19,12 +27,20 @@ import { AppConfigStore } from './app_config_store'
 
 const log = electronLog.scope('auto-updater')
 
+// What macOS says when the user closes its prompt for an administrator's password, or gets the
+// password wrong (errAuthorizationCanceled and errAuthorizationDenied)
+const NO_PASSWORD_ERRORS = [-60006, -60005]
+
 /**
  * A newer version of the app than this one.
  */
 interface Update {
     version: string
-    stage: 'available' | 'downloading' | 'ready' | 'installing'
+    /**
+     * How far along it is. `preparing` is only for macOS: the update is
+     * downloaded, and the system is being handed it.
+     */
+    stage: 'available' | 'downloading' | 'preparing' | 'ready' | 'installing'
     /**
      * Progress of the download, from 0 to 100
      */
@@ -39,6 +55,10 @@ let isRequested = false
 
 // Whether the update could not be installed the last time the user asked for it
 let hasFailed = false
+
+// Version that macOS asked for a password to install, and didn't get it. It asks for one if the
+// user's account can't change the app, as when someone else has installed it.
+let refusedVersion: string | undefined
 
 let isWindowVisible = false
 
@@ -107,6 +127,15 @@ function setUpdate(newUpdate: Update | undefined): void {
 }
 
 /**
+ * Check whether an update is to be installed, now or later.
+ *
+ * @returns Whether the user has asked for it, or has automatic updates turned on
+ */
+function isUpdateWanted(): boolean {
+    return isRequested || AppConfigStore.autoUpdate
+}
+
+/**
  * Take note of the update not having worked out, if the user is waiting for it.
  */
 function giveUpOnRequest(): void {
@@ -147,23 +176,66 @@ function tryInstalling(): void {
 }
 
 /**
+ * Download the update, unless that was done before, and get it to where it only
+ * has to be installed. On macOS, that is when the system has it.
+ *
+ * @returns Whether it got there. On macOS, the system isn't handed an update
+ * that the user no longer wants by the time it is downloaded.
+ */
+async function fetchUpdate(): Promise<boolean> {
+    if (process.platform !== 'darwin') {
+        await autoUpdater.downloadUpdate()
+        return true
+    }
+    // The updater is done once it has passed the update on, which is before the system is done with
+    // it. Installing it then would install the update that the system had before, if any.
+    const listening = new AbortController()
+    const handover = once(systemUpdater, 'update-downloaded', { signal: listening.signal })
+    // Ends in an error if it is no longer waited for, which is of no interest
+    handover.catch(() => undefined)
+    try {
+        await autoUpdater.downloadUpdate()
+        if (update === undefined || update.stage !== 'preparing') {
+            return false
+        }
+        await handover
+        return true
+    } finally {
+        listening.abort()
+    }
+}
+
+/**
  * Download the update, then install it if this is the time for it.
  *
  * @param version - Version of the update
  */
 async function download(version: string): Promise<void> {
     setUpdate({ version, stage: 'downloading' })
+    let isReady
     try {
-        await autoUpdater.downloadUpdate()
+        isReady = await fetchUpdate()
     } catch (error) {
-        log.warn('Failed to download update:', version)
+        log.warn('Failed to download update, or to hand it to the system:', version)
+        if (NO_PASSWORD_ERRORS.includes((error as { code?: number }).code ?? 0)) {
+            refusedVersion = version
+        }
         giveUpOnRequest()
         // Tried again when the user asks for it, or at the next check for updates
         setUpdate({ version, stage: 'available' })
         return
     }
-    setUpdate({ version, stage: 'ready' })
-    tryInstalling()
+    if (isReady) {
+        setUpdate({ version, stage: 'ready' })
+        tryInstalling()
+        return
+    }
+    // The file is kept, and not downloaded again
+    setUpdate({ version, stage: 'available' })
+    if (isUpdateWanted()) {
+        // The user has come back on it at the very last moment
+        await download(version)
+    }
 }
 
 /**
@@ -182,7 +254,7 @@ export async function installUpdate(): Promise<void> {
         await download(update.version)
         return
     }
-    // It can have been downloaded already, from before automatic updates were turned off
+    // It is being downloaded, or was already, from before automatic updates were turned off
     alertOfferChange()
     tryInstalling()
 }
@@ -190,9 +262,8 @@ export async function installUpdate(): Promise<void> {
 /**
  * Go by the setting for automatic updates, after it was changed.
  *
- * On macOS, an update that was downloaded before the setting was turned off is
- * still installed when the app quits: the system has been told to by then,
- * which can't be taken back.
+ * On macOS, an update that the system was handed before the setting was turned
+ * off is still installed when the app quits.
  */
 export async function applyAutoUpdateSetting(): Promise<void> {
     autoUpdater.autoInstallOnAppQuit = AppConfigStore.autoUpdate
@@ -219,7 +290,7 @@ export function setWindowVisibility(visible: boolean): void {
 autoUpdater.on('update-available', ({ version }) => {
     if (update !== undefined) {
         // A version that is newer still is left for the next check
-        if (update.stage === 'downloading' || update.stage === 'installing') {
+        if (['downloading', 'preparing', 'installing'].includes(update.stage)) {
             return
         }
         if (update.version === version && update.stage === 'ready') {
@@ -230,7 +301,9 @@ autoUpdater.on('update-available', ({ version }) => {
             hasFailed = false
         }
     }
-    if (AppConfigStore.autoUpdate) {
+    // Once is enough to be asked for a password out of nowhere. It is asked for again when the app
+    // is next started, or if the user does something about the update.
+    if (AppConfigStore.autoUpdate && version !== refusedVersion) {
         download(version)
     } else {
         setUpdate({ version, stage: 'available' })
@@ -244,6 +317,17 @@ autoUpdater.on('update-not-available', () => {
         setUpdate(undefined)
     }
 })
+
+if (process.platform === 'darwin') {
+    autoUpdater.on('update-downloaded', () => {
+        // The updater goes by this right after this event, to either hand the update to the system
+        // or leave it at having downloaded it
+        autoUpdater.autoInstallOnAppQuit = isUpdateWanted()
+        if (update !== undefined && autoUpdater.autoInstallOnAppQuit) {
+            setUpdate({ version: update.version, stage: 'preparing' })
+        }
+    })
+}
 
 autoUpdater.on('download-progress', ({ percent }) => {
     if (update !== undefined && update.stage === 'downloading') {
