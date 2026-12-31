@@ -31,6 +31,7 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 - On macOS, when an update takes an administrator's password to install, the
   user is only asked for it once. The prompt used to come back every ten minutes
   after it was canceled.
+- The gray box around the app icon in builds from the Microsoft Store.
 
 ## [3.0.2]
 
