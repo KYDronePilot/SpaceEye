@@ -17,6 +17,7 @@ import electronLog from 'electron-log'
 import { chooseDefaultView, getStandardUtcOffsetMinutes } from '../shared/default_view'
 import { AppConfigStore } from './app_config_store'
 import { SatelliteConfigStore } from './satellite_config_store'
+import { requestStillRunningNotice } from './still_running_notice'
 
 const log = electronLog.scope('first-run')
 
@@ -145,6 +146,7 @@ export function finishFirstRun(): void {
         return
     }
     log.info('Onboarding finished')
+    requestStillRunningNotice()
     const stopKeepingWindowOpen = () => {
         isWindowKeptOpen = false
     }

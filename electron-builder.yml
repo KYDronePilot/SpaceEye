@@ -90,3 +90,6 @@ appx:
   publisher: CN=116F37C0-B35D-4480-B9E0-09E610E3E255
   publisherDisplayName: KYDronePilot
   applicationId: kydronepilot.spaceeye
+  # What the app's icon stands on in the Store, and wherever Windows shows it on a plate. The
+  # icon is made to be seen without one, and electron-builder's default is a gray square.
+  backgroundColor: transparent

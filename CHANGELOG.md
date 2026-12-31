@@ -14,6 +14,8 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   new.
 - With automatic updates turned off, a dot on the settings button shows when an
   update is available, and the settings have a button to install it.
+- On Windows, a notification the first time a new user closes the window, which
+  says that SpaceEye is still running and where its icon is.
 
 ### Changed
 
@@ -23,12 +25,16 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   when the user asks for it. They used to be downloaded anyway and installed
   when the app was quit, and a message box interrupted the user to ask about
   them.
+- On Windows, a new user's choice to start SpaceEye on login takes effect once
+  the window is closed, or when the app or Windows is about to stop. Windows shows
+  a notification about it, which used to cover the window.
 
 ### Fixed
 
 - On macOS, when an update takes an administrator's password to install, the
   user is only asked for it once. The prompt used to come back every ten minutes
   after it was canceled.
+- The gray box around the app icon in builds from the Microsoft Store.
 
 ## [3.0.2]
 

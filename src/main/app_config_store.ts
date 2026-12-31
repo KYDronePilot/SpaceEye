@@ -35,6 +35,7 @@ const DISPLAY_CHOICES_KEY = 'DISPLAY_CHOICES'
 const FEEDBACK_KEY = 'FEEDBACK'
 const THEME_KEY = 'THEME'
 const LAST_SEEN_VERSION_KEY = 'LAST_SEEN_VERSION'
+const STILL_RUNNING_NOTICE_DUE_KEY = 'STILL_RUNNING_NOTICE_DUE'
 
 export class AppConfigStore {
     private static store = new Store()
@@ -96,6 +97,21 @@ export class AppConfigStore {
     public static set lastSeenVersion(value: string | undefined) {
         log.debug('Setting last seen version to:', value)
         AppConfigStore.store.set(LAST_SEEN_VERSION_KEY, value)
+    }
+
+    /**
+     * Whether the user is still to be told that the app keeps running when its window closes.
+     * Only ever the case for users who finished the onboarding in a version that tells them.
+     *
+     * @returns Whether to tell them the next time the window closes
+     */
+    public static get isStillRunningNoticeDue(): boolean {
+        return AppConfigStore.store.get(STILL_RUNNING_NOTICE_DUE_KEY) === true
+    }
+
+    public static set isStillRunningNoticeDue(value: boolean) {
+        log.debug('Setting still running notice due to:', value)
+        AppConfigStore.store.set(STILL_RUNNING_NOTICE_DUE_KEY, value)
     }
 
     /**

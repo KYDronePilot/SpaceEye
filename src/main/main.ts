@@ -6,8 +6,6 @@ import electronLog from 'electron-log'
 import { menubar } from 'menubar'
 import moment from 'moment'
 import * as path from 'path'
-// Only used for its types; the module itself is loaded at runtime in `configureStartOnLogin`
-import * as WindowsNodeApi from 'space-eye-windows-node-api'
 import * as url from 'url'
 
 import { DownloadedThumbnailIpc, DownloadThumbnailIpcRequest, toBoolean } from '../shared'
@@ -95,6 +93,13 @@ import {
 } from './first_run'
 import { LANGUAGE } from './language'
 import { SatelliteConfigStore } from './satellite_config_store'
+import {
+    configureStartOnLogin,
+    releaseStartOnLogin,
+    releaseStartOnLoginBeforeQuit,
+    setStartOnLogin
+} from './start_on_login'
+import { showStillRunningNotice } from './still_running_notice'
 import { Initiator } from './update_lock'
 import {
     dismissUpdateNotice,
@@ -119,6 +124,7 @@ import {
     getWindowPositionByTaskbar,
     getWindowShellOptions
 } from './window_shell'
+import { setAppId } from './windows_identity'
 
 const HEARTBEAT_INTERVAL = 60000
 
@@ -129,6 +135,9 @@ let heartbeatHandle: NodeJS.Timeout
 // let win: BrowserWindow | null
 
 const log = electronLog.scope('main')
+
+// Notifications are from the app by its name
+setAppId()
 
 // Lets renderer processes send their logs to the main process
 electronLog.initialize()
@@ -353,6 +362,19 @@ mb.on('after-create-window', () => {
         getTrayAnchor()
     })
 
+    mb.on('after-hide', async () => {
+        await showStillRunningNotice(toolbarIconPath)
+        // If the user has opened the window again by now, this waits until they next close it
+        if (mb.window?.isVisible() !== true) {
+            releaseStartOnLogin()
+        }
+    })
+
+    // Windows is shutting down, or the user is logging off
+    mb.window!.on('query-session-end', () => {
+        releaseStartOnLogin()
+    })
+
     mb.on('show', () => {
         const trayBounds = getTrayAnchor()
         // Done before the window is positioned, which depends on its size
@@ -439,55 +461,6 @@ mb.on('ready', () => {
     ensureDefaultView().then(() => WallpaperManager.update(Initiator.user))
 })
 
-/**
- * Configure whether the app should start on login.
- *
- * @param shouldStart - Whether the app should start on login
- */
-async function configureStartOnLogin(shouldStart: boolean) {
-    // Handle differently if windows store build
-    if (process.windowsStore === true) {
-        const taskId = 'SpaceEyeStartup'
-        let StartupTask: typeof WindowsNodeApi.StartupTask
-        let state
-        try {
-            // Loaded here rather than bundled by webpack because it is a native addon
-            StartupTask = (__non_webpack_require__(
-                'space-eye-windows-node-api'
-            ) as typeof WindowsNodeApi).StartupTask
-            state = await StartupTask.GetState(taskId)
-        } catch (error) {
-            log.error('Failed to get start on login MS task:', error)
-            return
-        }
-        const { StartupTaskState } = StartupTask
-        if (state !== StartupTaskState.disabledByUser) {
-            if (state === StartupTaskState.disabled && shouldStart) {
-                try {
-                    await StartupTask.RequestEnable(taskId)
-                } catch (error) {
-                    log.error('Failed to enable start on login for MS build:', error)
-                }
-            } else if (state === StartupTaskState.enabled && !shouldStart) {
-                try {
-                    await StartupTask.Disable(taskId)
-                } catch (error) {
-                    log.error('Failed to disable start on login for MS build:', error)
-                }
-            }
-        } else {
-            log.warn('User has disabled start on login from task manager; unable to change')
-        }
-        return
-    }
-    const loginItemSettings = app.getLoginItemSettings()
-
-    // If not set to what it should be, update it
-    if (loginItemSettings.openAtLogin !== shouldStart) {
-        app.setLoginItemSettings({ openAtLogin: shouldStart })
-    }
-}
-
 // Default to not start on login
 if (AppConfigStore.startOnLogin === undefined) {
     AppConfigStore.startOnLogin = false
@@ -495,6 +468,8 @@ if (AppConfigStore.startOnLogin === undefined) {
 
 // Ensure configured on startup
 configureStartOnLogin(AppConfigStore.startOnLogin)
+
+app.on('before-quit', releaseStartOnLoginBeforeQuit)
 
 app.on('will-quit', () => {
     log.info('Application will quit')
@@ -682,8 +657,7 @@ ipc.answerRenderer<void, boolean | undefined>(GET_START_ON_LOGIN, () => {
 })
 
 ipc.answerRenderer<boolean>(SET_START_ON_LOGIN, startOnLogin => {
-    AppConfigStore.startOnLogin = startOnLogin
-    configureStartOnLogin(startOnLogin)
+    setStartOnLogin(startOnLogin)
 })
 
 ipc.answerRenderer<void, boolean>(GET_FIRST_RUN, () => {
