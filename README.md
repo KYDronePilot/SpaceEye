@@ -98,6 +98,7 @@ And the rest:
   [latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest). Get
   `SpaceEye-<version>-arm64.dmg` for a Mac with Apple silicon, or `SpaceEye-<version>.dmg` for one
   with an Intel processor. It is signed and notarized, updates itself, and needs macOS 13 or later.
+- **Homebrew**: `brew install --cask spaceeye` installs the same app as the direct download.
 
 ### Windows
 
@@ -111,6 +112,7 @@ And the rest:
   [installation guide](https://github.com/KYDronePilot/SpaceEye/wiki/Installing-on-Windows#step-2-dismiss-browser-warnings)
   shows how to carry on. Once installed, SpaceEye updates itself. Later versions are to be signed
   through the SignPath Foundation: see the [code signing policy](#code-signing-policy).
+- **WinGet**: `winget install KYDronePilot.SpaceEye` downloads and runs the same installer.
 
 SpaceEye needs Windows 10 or later.
 
