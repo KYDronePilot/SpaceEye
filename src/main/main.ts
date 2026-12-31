@@ -95,6 +95,7 @@ import {
 } from './first_run'
 import { LANGUAGE } from './language'
 import { SatelliteConfigStore } from './satellite_config_store'
+import { showStillRunningNotice } from './still_running_notice'
 import { Initiator } from './update_lock'
 import {
     dismissUpdateNotice,
@@ -119,6 +120,7 @@ import {
     getWindowPositionByTaskbar,
     getWindowShellOptions
 } from './window_shell'
+import { isLoginItem, setAppId, setLoginItem } from './windows_identity'
 
 const HEARTBEAT_INTERVAL = 60000
 
@@ -129,6 +131,9 @@ let heartbeatHandle: NodeJS.Timeout
 // let win: BrowserWindow | null
 
 const log = electronLog.scope('main')
+
+// Notifications are from the app by its name
+setAppId()
 
 // Lets renderer processes send their logs to the main process
 electronLog.initialize()
@@ -353,6 +358,8 @@ mb.on('after-create-window', () => {
         getTrayAnchor()
     })
 
+    mb.on('after-hide', () => showStillRunningNotice(toolbarIconPath))
+
     mb.on('show', () => {
         const trayBounds = getTrayAnchor()
         // Done before the window is positioned, which depends on its size
@@ -480,11 +487,9 @@ async function configureStartOnLogin(shouldStart: boolean) {
         }
         return
     }
-    const loginItemSettings = app.getLoginItemSettings()
-
     // If not set to what it should be, update it
-    if (loginItemSettings.openAtLogin !== shouldStart) {
-        app.setLoginItemSettings({ openAtLogin: shouldStart })
+    if (isLoginItem() !== shouldStart) {
+        setLoginItem(shouldStart)
     }
 }
 

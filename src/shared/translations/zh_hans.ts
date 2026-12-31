@@ -153,6 +153,9 @@ export const ZH_HANS = {
     'Taskbar settings': '任务栏设置',
     'Get Started': '开始使用',
     'Get started': '开始使用',
+    'SpaceEye is still running': 'SpaceEye 仍在运行',
+    'To open it, click its icon in the taskbar. It may be behind the ^ arrow.':
+        '要打开它，请点击任务栏中的图标。图标可能收在 ^ 箭头后面。',
 
     // Asking for a star on GitHub
     'Enjoying SpaceEye?': '喜欢 SpaceEye 吗？',

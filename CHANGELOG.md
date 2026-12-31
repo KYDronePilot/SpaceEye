@@ -14,6 +14,8 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   new.
 - With automatic updates turned off, a dot on the settings button shows when an
   update is available, and the settings have a button to install it.
+- On Windows, a notification the first time a new user closes the window, which
+  says that SpaceEye is still running and where its icon is.
 
 ### Changed
 
