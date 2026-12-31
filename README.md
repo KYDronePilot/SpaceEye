@@ -12,7 +12,7 @@ with a new one every 15 to 20 minutes. Free and open source.
 </p>
 
 <p>
-<a href="https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?mt=12"><img src="docs/img/mas_badge_black.svg" alt="Download on the Mac App Store" height="48"></a>
+<a href="https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?platform=mac"><img src="docs/img/mas_badge_black.svg" alt="Download on the Mac App Store" height="48"></a>
 &nbsp;
 <a href="https://www.microsoft.com/store/apps/9NF3WZ8TT6MN?cid=storebadge&ocid=badge"><img src="docs/img/microsoft_store_badge.svg" alt="Download from the Microsoft Store" height="52"></a>
 </p>
@@ -89,7 +89,7 @@ And the rest:
 
 ### Mac
 
-<a href="https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?mt=12"><img src="docs/img/mas_badge_black.svg" alt="Download on the Mac App Store" height="44"></a>
+<a href="https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?platform=mac"><img src="docs/img/mas_badge_black.svg" alt="Download on the Mac App Store" height="44"></a>
 
 - **Mac App Store** (recommended): the native Mac app, written in Swift. Its source is in
   [SpaceEye-Swift](https://github.com/KYDronePilot/SpaceEye-Swift). Updates arrive through the
