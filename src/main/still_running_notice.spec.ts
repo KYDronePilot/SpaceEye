@@ -26,6 +26,21 @@ function load(isDue = false) {
 }
 
 /**
+ * Check whether a promise is settled by now.
+ *
+ * @param promise - The promise
+ * @returns Whether it is
+ */
+async function isSettled(promise: Promise<void>): Promise<boolean> {
+    let settled = false
+    promise.then(() => {
+        settled = true
+    })
+    await jest.advanceTimersByTimeAsync(0)
+    return settled
+}
+
+/**
  * Set the system the app runs on.
  *
  * @param platform - Name of the platform
@@ -34,7 +49,12 @@ function setPlatform(platform: string): void {
     Object.defineProperty(process, 'platform', { value: platform })
 }
 
-beforeEach(() => setPlatform('win32'))
+beforeEach(() => {
+    jest.useFakeTimers()
+    setPlatform('win32')
+})
+
+afterEach(() => jest.useRealTimers())
 
 afterAll(() => setPlatform(PLATFORM))
 
@@ -71,6 +91,46 @@ describe('the notice that the app is still running', () => {
         expect(showWindow).not.toHaveBeenCalled()
         tray.emit('balloon-click')
         expect(showWindow).toHaveBeenCalledTimes(1)
+    })
+
+    it('lets it be known when it is gone', async () => {
+        const { notice, tray } = load(true)
+        const gone = notice.showStillRunningNotice(ICON_PATH)
+        expect(await isSettled(gone)).toBe(false)
+        // The window was opened and closed again in the meantime
+        expect(await isSettled(notice.showStillRunningNotice(ICON_PATH))).toBe(false)
+        tray.emit('balloon-closed')
+        expect(await isSettled(gone)).toBe(true)
+        expect(await isSettled(notice.showStillRunningNotice(ICON_PATH))).toBe(true)
+    })
+
+    it('is gone when it is clicked, once the window is open', async () => {
+        const { notice, tray, showWindow } = load(true)
+        let finishOpening: () => void = () => undefined
+        showWindow.mockReturnValue(
+            new Promise(resolve => {
+                finishOpening = resolve
+            })
+        )
+        const gone = notice.showStillRunningNotice(ICON_PATH)
+        tray.emit('balloon-click')
+        expect(await isSettled(gone)).toBe(false)
+        finishOpening()
+        expect(await isSettled(gone)).toBe(true)
+    })
+
+    it('counts as gone after a while if Windows does not show it', async () => {
+        const { notice } = load(true)
+        const gone = notice.showStillRunningNotice(ICON_PATH)
+        await jest.advanceTimersByTimeAsync(29000)
+        expect(await isSettled(gone)).toBe(false)
+        await jest.advanceTimersByTimeAsync(1000)
+        expect(await isSettled(gone)).toBe(true)
+    })
+
+    it('is not waited for if there is none', async () => {
+        const { notice } = load()
+        expect(await isSettled(notice.showStillRunningNotice(ICON_PATH))).toBe(true)
     })
 
     it('is only for Windows', () => {

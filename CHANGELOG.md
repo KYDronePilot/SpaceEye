@@ -25,6 +25,9 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   when the user asks for it. They used to be downloaded anyway and installed
   when the app was quit, and a message box interrupted the user to ask about
   them.
+- On Windows, a new user's choice to start SpaceEye on login takes effect once
+  the window is closed, or when the app or Windows is about to stop. Windows shows
+  a notification about it, which used to cover the window.
 
 ### Fixed
 

@@ -19,6 +19,15 @@ import { AppConfigStore } from './app_config_store'
 const log = electronLog.scope('still-running-notice')
 
 /**
+ * How long to wait for the notice to go away, in milliseconds. It takes about
+ * six seconds, but Windows may not show it at all, as in "Do not disturb".
+ */
+const NOTICE_TIME_LIMIT = 30000
+
+// Settled once the notice is gone, or if there is none
+let notice: Promise<void> = Promise.resolve()
+
+/**
  * Have the notice shown the next time the window closes.
  *
  * To be called when a new user finishes the onboarding. It is saved, as the
@@ -36,16 +45,23 @@ export function requestStillRunningNotice(): void {
  * Must be called when the window has closed.
  *
  * @param iconPath - Path to the icon that is in the taskbar, which the notice shows a picture of
+ * @returns Promise for when no notice is on the screen
  */
-export function showStillRunningNotice(iconPath: string): void {
+export function showStillRunningNotice(iconPath: string): Promise<void> {
     if (process.platform !== 'win32' || !AppConfigStore.isStillRunningNoticeDue) {
-        return
+        return notice
     }
     log.info('Telling the user where to find the app')
     AppConfigStore.isStillRunningNoticeDue = false
-    mb.tray.once('balloon-click', () => {
-        log.info('Opening the window from the notice')
-        mb.showWindow().catch(error => log.error('Failed to open the window:', error))
+    notice = new Promise(resolve => {
+        mb.tray.once('balloon-click', () => {
+            log.info('Opening the window from the notice')
+            mb.showWindow()
+                .catch(error => log.error('Failed to open the window:', error))
+                .then(resolve)
+        })
+        mb.tray.once('balloon-closed', () => resolve())
+        setTimeout(resolve, NOTICE_TIME_LIMIT)
     })
     mb.tray.displayBalloon({
         title: t('SpaceEye is still running'),
@@ -54,4 +70,5 @@ export function showStillRunningNotice(iconPath: string): void {
         icon: iconPath,
         noSound: true
     })
+    return notice
 }
