@@ -10,10 +10,10 @@ body:
       options:
         - Mac, from the Mac App Store
         - Mac, downloaded from GitHub or installed with Homebrew
-        - Mac, not sure where it came from
+        - Mac, from somewhere else
         - Windows, from the Microsoft Store
         - Windows, downloaded from GitHub or installed with WinGet
-        - Windows, not sure where it came from
+        - Windows, from somewhere else
         - iPhone
     validations:
       required: true
