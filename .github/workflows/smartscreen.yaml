@@ -1,0 +1,93 @@
+name: SmartScreen reputation
+
+# Checks every day whether SmartScreen still warns people who open the latest Windows installer
+# ("Windows protected your PC"). An installer that isn't signed has to earn its reputation again in
+# each release, and Microsoft doesn't say when it has.
+#
+# Opens an issue the first time an installer is let through without the warning. Until then, the
+# runs pass, and say so in their summary.
+#
+# A run fails if the installer is rated malicious, or if SmartScreen gave no verdict to go by. A
+# failed scheduled run emails whoever last edited the schedule below.
+
+on:
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Windows image to check from
+        type: choice
+        options: [windows-2025, windows-11-arm]
+        default: windows-2025
+  push:
+    branches:
+      - master
+    paths:
+      - scripts/checkSmartScreen.ps1
+      - .github/workflows/smartscreen.yaml
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ${{ inputs.runner || 'windows-2025' }}
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        shell: powershell
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7
+
+      - name: Download the latest installer
+        run: |
+          gh release download --pattern 'SpaceEye-Setup-*.exe' --dir installer
+          if ($LASTEXITCODE) { throw 'Could not download the latest installer.' }
+          $files = @(Get-ChildItem installer)
+          if ($files.Count -ne 1) { throw "Expected one installer, but found: $($files.Name -join ', ')" }
+          "INSTALLER=$($files[0].FullName)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      # 7-Zip isn't signed either, so it is trusted for the same reason the installer would be
+      - name: Download a program that is known to be trusted
+        run: |
+          gh release download 25.01 --repo ip7z/7zip --pattern 7z2501-x64.exe --dir trusted
+          if ($LASTEXITCODE) { throw 'Could not download 7-Zip.' }
+          $sha256 = (Get-FileHash trusted\7z2501-x64.exe -Algorithm SHA256).Hash
+          if ($sha256 -ne $env:TRUSTED_SHA256) { throw "7-Zip is not the expected file: $sha256" }
+        env:
+          TRUSTED_SHA256: 78afa2a1c773caf3cf7edf62f857d2a8a5da55fb0fff5da416074c0d28b2b55f
+
+      - name: Check whether SmartScreen warns about the installer
+        id: check
+        run: >-
+          .\scripts\checkSmartScreen.ps1 -Path $env:INSTALLER -KnownGoodPath trusted\7z2501-x64.exe
+          -SourceUrl "https://github.com/$env:GH_REPO/releases/latest" -Open
+
+      - name: Open an issue the first time it doesn't
+        if: steps.check.outputs.result == 'TRUSTED'
+        run: |
+          $name = Split-Path $env:INSTALLER -Leaf
+          $title = "SmartScreen trusts $name ($($env:SHA256.Substring(0, 12)))"
+          $titles = gh issue list --state all --limit 1000 --json title --jq '.[].title'
+          if ($LASTEXITCODE) { throw 'Could not list the issues.' }
+          if ($titles -contains $title) { Write-Host 'There is already an issue about this installer.'; exit 0 }
+          @"
+          SmartScreen opened $name without the "Windows protected your PC" warning in [this run]($env:RUN_URL).
+
+          Browsers have a warning of their own for downloads, which this doesn't cover, so try a real download on a Windows PC too.
+
+          SHA-256: $env:SHA256
+          "@ | gh issue create --title $title --body-file -
+          exit $LASTEXITCODE
+        env:
+          SHA256: ${{ steps.check.outputs.sha256 }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
