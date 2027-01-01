@@ -92,41 +92,15 @@ And the rest:
 
 ## Install
 
-### Mac
+|                         | Mac                                                                                                                                    | Windows                                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Store** (recommended) | [Mac App Store](https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?platform=mac)                                     | [Microsoft Store](https://www.microsoft.com/store/apps/9NF3WZ8TT6MN?cid=storebadge&ocid=badge), no account needed |
+| **Download**            | [Latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest): `-arm64.dmg` for Apple silicon, the other `.dmg` for Intel | [Latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest): `.exe`                                |
+| **Command line**        | `brew install --cask spaceeye`                                                                                                         | `winget install KYDronePilot.SpaceEye`                                                                            |
+| **Needs**               | macOS 13 or later (12 for the App Store)                                                                                               | Windows 10 or later                                                                                               |
 
-<a href="https://apps.apple.com/app/spaceeye-satellite-wallpaper/id1539851747?platform=mac"><img src="docs/img/mas_badge_black.svg" alt="Download on the Mac App Store" height="44"></a>
-
-- **Mac App Store** (recommended): the native Mac app, written in Swift. Its source is in
-  [SpaceEye-Swift](https://github.com/KYDronePilot/SpaceEye-Swift). Updates arrive through the
-  store. It needs macOS 12 or later.
-- **Direct download**: the app built from this repository, from the
-  [latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest). Get
-  `SpaceEye-<version>-arm64.dmg` for a Mac with Apple silicon, or `SpaceEye-<version>.dmg` for one
-  with an Intel processor. It is signed and notarized, updates itself, and needs macOS 13 or later.
-- **Homebrew**: `brew install --cask spaceeye` installs the same app as the direct download.
-
-### Windows
-
-<a href="https://www.microsoft.com/store/apps/9NF3WZ8TT6MN?cid=storebadge&ocid=badge"><img src="docs/img/microsoft_store_badge.svg" alt="Download from the Microsoft Store" height="48"></a>
-
-- **Microsoft Store** (recommended): you don't need a Microsoft account to download it, and updates
-  arrive through the store.
-- **Installer**: `SpaceEye-Setup-<version>.exe` from the
-  [latest release](https://github.com/KYDronePilot/SpaceEye/releases/latest). The installer isn't
-  signed, so Windows warns that it could be dangerous. The
-  [installation guide](https://github.com/KYDronePilot/SpaceEye/wiki/Installing-on-Windows#step-2-dismiss-browser-warnings)
-  shows how to carry on. Once installed, SpaceEye updates itself. Later versions are to be signed
-  through the SignPath Foundation: see the [code signing policy](#code-signing-policy).
-- **WinGet**: `winget install KYDronePilot.SpaceEye` downloads and runs the same installer.
-
-SpaceEye needs Windows 10 or later.
-
-### Coming from version 1?
-
-SpaceEye 3 needs macOS 13 or Windows 10, so versions up to 1.2.1 don't update to it by themselves.
-Install it over the old version yourself, from one of the places above. On Windows 7 and 8,
-[1.2.1](https://github.com/KYDronePilot/SpaceEye/releases/tag/v1.2.1) is the last version that
-runs.
+All of them update automatically. The Windows installer isn't signed yet, so Windows shows a
+warning: [how to continue](https://github.com/KYDronePilot/SpaceEye/wiki/Installing-on-Windows#step-2-dismiss-browser-warnings).
 
 ## The satellites
 
@@ -191,6 +165,16 @@ desktops show SpaceEye.
 
 It opens from the eye icon: in the menu bar on a Mac, or in the notification area on Windows, where
 new icons start out behind the `^` arrow.
+
+</details>
+
+<details>
+<summary><b>Why didn't version 1 update to version 3?</b></summary>
+
+SpaceEye 3 needs macOS 13 or Windows 10, so versions up to 1.2.1 don't update to it by themselves.
+[Install it](#install) over the old version yourself. On Windows 7 and 8,
+[1.2.1](https://github.com/KYDronePilot/SpaceEye/releases/tag/v1.2.1) is the last version that
+runs.
 
 </details>
 
