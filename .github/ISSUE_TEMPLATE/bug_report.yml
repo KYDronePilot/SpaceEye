@@ -1,0 +1,35 @@
+name: Bug report
+description: Something in SpaceEye isn't working
+labels: [bug]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      description: The Mac App Store has a different app from the other Mac downloads, so this tells us where to look.
+      options:
+        - Mac, from the Mac App Store
+        - Mac, downloaded from GitHub or installed with Homebrew
+        - Mac, not sure where it came from
+        - Windows
+        - iPhone
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Tell us what you did, what you expected and what you saw instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SpaceEye version
+      description: It is in SpaceEye's settings.
+      placeholder: 3.1.0
+  - type: input
+    id: os
+    attributes:
+      label: macOS, Windows or iOS version
+      placeholder: macOS 26.1
