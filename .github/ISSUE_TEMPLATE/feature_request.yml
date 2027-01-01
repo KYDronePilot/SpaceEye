@@ -1,0 +1,24 @@
+name: Feature request
+description: An idea for SpaceEye
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      description: Choose all that the idea is for.
+      multiple: true
+      options:
+        - Mac, from the Mac App Store
+        - Mac, downloaded from GitHub or installed with Homebrew
+        - Mac, not sure where it came from
+        - Windows
+        - iPhone
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like SpaceEye to do?
+    validations:
+      required: true

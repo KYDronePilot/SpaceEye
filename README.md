@@ -18,6 +18,11 @@ with a new one every 15 to 20 minutes. Free and open source.
 </p>
 
 <p>
+Also on <a href="https://apps.apple.com/app/id1539851747?platform=iphone">iPhone</a>, as widgets.
+The native Mac and iPhone apps are in <a href="https://github.com/KYDronePilot/SpaceEye-Swift">SpaceEye-Swift</a>.
+</p>
+
+<p>
 <a href="https://github.com/KYDronePilot/SpaceEye/releases/latest"><img src="docs/img/badges/latest-release.svg" alt="Latest release"></a>
 <img src="docs/img/badges/supported-platforms.svg" alt="Platforms: macOS and Windows">
 <a href="LICENSE"><img src="docs/img/badges/license.svg" alt="License: MIT"></a>
@@ -194,13 +199,13 @@ new icons start out behind the `^` arrow.
 | Repository                                                                             | What it is                                                                                    |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | **SpaceEye** (this one)                                                                | The original app, for Mac and Windows, and the home of the project. TypeScript and Electron.  |
-| [SpaceEye-Swift](https://github.com/KYDronePilot/SpaceEye-Swift)                       | The native Mac app, which is the SpaceEye on the Mac App Store. Swift and SwiftUI.            |
+| [SpaceEye-Swift](https://github.com/KYDronePilot/SpaceEye-Swift)                       | The native Mac and iPhone apps, which are the SpaceEye on the App Store. Swift and SwiftUI.   |
 | [space-eye-mac-node-api](https://github.com/KYDronePilot/space-eye-mac-node-api)       | Native addon that sets the wallpaper of each display on macOS.                                |
 | [space-eye-windows-node-api](https://github.com/KYDronePilot/space-eye-windows-node-api) | Native addon that sets the wallpaper of each display on Windows.                            |
 | [space-eye-satellite-config](https://github.com/KYDronePilot/space-eye-satellite-config) | The list of satellites and views that the apps download.                                    |
 | [space-eye-icons](https://github.com/KYDronePilot/space-eye-icons)                     | The app and menu bar icons.                                                                   |
 
-Found a bug, or have an idea for either app? Please
+Found a bug, or have an idea for any of the apps? Please
 [open an issue](https://github.com/KYDronePilot/SpaceEye/issues) here.
 
 ## Development
